@@ -1,0 +1,83 @@
+@model PharmacyManagementSystem.Mvc.Models.Inventory.InventoryIndexViewModel
+@{ ViewData["Title"] = "Stock Levels"; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <partial name="_PageHeader" model='new PageHeaderViewModel {
+        Title = "Inventory",
+        Subtitle = "Current medicine stock levels across all batches.",
+        Breadcrumbs = new[] {
+            new BreadcrumbItem { Text = "Inventory" },
+            new BreadcrumbItem { Text = "Stock Levels", IsActive = true }
+        },
+        Actions = new Microsoft.AspNetCore.Html.HtmlString("<a href=\"" + Url.Action("Index", new { lowStockOnly = !Model.ShowLowStockOnly, search = Model.Search }) + "\" class=\"btn btn-outline-warning btn-sm\">" + (Model.ShowLowStockOnly ? "Show All" : "Low Stock Only") + "</a>")
+    }' />
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>@Model.ErrorMessage</div>
+    }
+
+    <div class="card dashboard-card filter-card mb-4"><div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="lowStockOnly" value="@Model.ShowLowStockOnly.ToString().ToLowerInvariant()" />
+            @if (!Model.ShowLowStockOnly)
+            {
+                <input type="hidden" name="pageSize" value="@Model.PageSize" />
+            }
+            <div class="col-lg-9">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Medicine name or barcode..." />
+            </div>
+            <div class="col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search me-1"></i>Search</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div></div>
+
+    <div class="card dashboard-card">
+        <div class="table-responsive">
+            <table class="table table-hover table-pharmacy mb-0">
+                <thead class="table-light"><tr><th>Medicine</th><th>Barcode</th><th class="text-end">Sellable</th><th class="text-end">Total</th><th class="text-end">Expired</th><th class="text-end">Reorder</th><th class="text-end">Batches</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="9"><div class="empty-state"><i class="bi bi-boxes"></i>No stock records found.</div></td></tr>
+                }
+                else foreach (var item in Model.Items)
+                {
+                    <tr class="@(item.IsLowStock ? "table-warning" : string.Empty)">
+                        <td><a asp-action="Details" asp-route-id="@item.MedicineId" class="fw-semibold text-decoration-none">@item.MedicineName</a></td>
+                        <td class="text-muted">@item.Barcode</td>
+                        <td class="text-end fw-semibold">@DisplayFormat.Integer(item.SellableQuantity)</td>
+                        <td class="text-end">@DisplayFormat.Integer(item.TotalRemainingQuantity)</td>
+                        <td class="text-end text-danger">@(item.ExpiredRemainingQuantity > 0 ? DisplayFormat.Integer(item.ExpiredRemainingQuantity) : "—")</td>
+                        <td class="text-end">@DisplayFormat.Integer(item.ReorderLevel)</td>
+                        <td class="text-end">@DisplayFormat.Integer(item.BatchCount)</td>
+                        <td>@(item.IsLowStock ? Html.Raw("<span class=\"badge text-bg-warning\">Low Stock</span>") : Html.Raw("<span class=\"badge text-bg-success\">OK</span>"))</td>
+                        <td class="text-end"><a asp-action="Details" asp-route-id="@item.MedicineId" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.ShowLowStockOnly && Model.TotalPages > 1)
+        {
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <span class="text-muted small">
+                    Showing page @Model.Page of @Model.TotalPages (@Model.TotalCount records)
+                </span>
+                <nav aria-label="Inventory pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : string.Empty)">
+                            <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize" asp-route-search="@Model.Search">Previous</a>
+                        </li>
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : string.Empty)">
+                            <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize" asp-route-search="@Model.Search">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>

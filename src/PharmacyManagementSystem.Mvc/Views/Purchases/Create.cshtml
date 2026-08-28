@@ -1,0 +1,80 @@
+@model PharmacyManagementSystem.Mvc.Models.Purchases.PurchaseFormViewModel
+@{ ViewData["Title"] = "New Purchase"; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <partial name="_PageHeader" model='new PageHeaderViewModel {
+        Title = "New Purchase",
+        Subtitle = "Record stock received from a supplier.",
+        Breadcrumbs = new[] {
+            new BreadcrumbItem { Text = "Purchases", Url = Url.Action("Index") },
+            new BreadcrumbItem { Text = "New Purchase", IsActive = true }
+        }
+    }' />
+
+    <form asp-action="Create" method="post" novalidate data-loading="true">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="card dashboard-card mb-4"><div class="card-body p-4">
+            <div class="form-section-title">Purchase Details</div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="InvoiceNumber" class="form-label"></label>
+                    <input asp-for="InvoiceNumber" class="form-control" />
+                    <span asp-validation-for="InvoiceNumber" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="SupplierId" class="form-label"></label>
+                    <select asp-for="SupplierId" asp-items="Model.Suppliers" class="form-select"><option value="">Select supplier...</option></select>
+                    <span asp-validation-for="SupplierId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PurchaseDate" class="form-label"></label>
+                    <input asp-for="PurchaseDate" class="form-control" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Discount" class="form-label"></label>
+                    <input asp-for="Discount" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PaymentStatus" class="form-label"></label>
+                    <select asp-for="PaymentStatus" asp-items="Html.GetEnumSelectList<PharmacyManagementSystem.Domain.Enums.PaymentStatus>()" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Notes" class="form-label"></label>
+                    <input asp-for="Notes" class="form-control" />
+                </div>
+            </div>
+        </div></div>
+
+        <div class="card dashboard-card mb-4"><div class="card-body p-4">
+            <div class="form-section-title">Line Items</div>
+            <div class="table-responsive">
+                <table class="table table-pharmacy align-middle">
+                    <thead class="table-light"><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Purchase Price</th><th>Sale Price</th></tr></thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <select asp-for="Lines[i].MedicineId" asp-items="Model.Medicines" class="form-select form-select-sm"><option value="">Select...</option></select>
+                            </td>
+                            <td><input asp-for="Lines[i].BatchNumber" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="Lines[i].ExpiryDate" class="form-control form-control-sm" type="date" /></td>
+                            <td><input asp-for="Lines[i].Quantity" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="Lines[i].PurchasePrice" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="Lines[i].SalePrice" class="form-control form-control-sm" /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div></div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Purchase</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

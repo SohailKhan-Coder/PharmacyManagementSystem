@@ -1,0 +1,112 @@
+@model PharmacyManagementSystem.Mvc.Models.Sales.SaleDetailsViewModel
+@using PharmacyManagementSystem.Domain.Enums
+@using PharmacyManagementSystem.Mvc.Extensions
+@{ ViewData["Title"] = $"Sale {Model.Sale.InvoiceNumber}"; var s = Model.Sale; var payment = s.Payment; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to sales history</a>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-2">
+            <div>
+                <h1 class="h3 mb-1">@s.InvoiceNumber</h1>
+                <p class="text-muted mb-0">@s.CustomerName · @s.SaleDate.ToLocalTime().ToString("f")</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a asp-action="Invoice" asp-route-id="@s.Id" class="btn btn-outline-primary"><i class="bi bi-receipt me-1"></i>View Invoice</a>
+                @if (Model.CanProcessReturn)
+                {
+                    <a asp-controller="SalesReturns" asp-action="Create" asp-route-saleId="@s.Id" class="btn btn-primary"><i class="bi bi-arrow-return-left me-1"></i>Create Return</a>
+                }
+                @if (Model.CanRefundPayment && s.PaymentStatus is PaymentStatus.Paid or PaymentStatus.PartiallyPaid)
+                {
+                    <form asp-action="RefundPayment" asp-route-id="@s.Id" method="post" class="d-inline" data-confirm="Refund this payment? Inventory is not restored automatically — use a sales return if stock must be adjusted.">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Refund Payment</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card dashboard-card">
+                <div class="card-header bg-white"><strong>Line Items</strong></div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Qty</th><th class="text-end">Unit Price</th><th class="text-end">Line Total</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var item in s.Items)
+                        {
+                            <tr>
+                                <td>@item.MedicineName</td>
+                                <td>@item.BatchNumber</td>
+                                <td>@item.ExpiryDate.ToString("d")</td>
+                                <td class="text-end">@item.Quantity</td>
+                                <td class="text-end">@DisplayFormat.Currency(item.UnitPrice)</td>
+                                <td class="text-end">@DisplayFormat.Currency(item.LineTotal)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if (s.Payments.Count > 0)
+            {
+                <div class="card dashboard-card mt-4">
+                    <div class="card-header bg-white"><strong>Payment History</strong></div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Method</th><th>Status</th><th class="text-end">Amount</th><th class="text-end">Received</th><th class="text-end">Change</th><th>Reference</th></tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in s.Payments)
+                            {
+                                <tr>
+                                    <td>@DisplayFormat.DateTimeLocal(p.PaymentDate)</td>
+                                    <td>@p.PaymentMethod</td>
+                                    <td><span class="badge @(p.PaymentStatus == PaymentStatus.Paid ? "text-bg-success" : p.PaymentStatus == PaymentStatus.Refunded ? "text-bg-danger" : "text-bg-secondary")">@p.PaymentStatus</span></td>
+                                    <td class="text-end">@DisplayFormat.Currency(p.Amount)</td>
+                                    <td class="text-end">@DisplayFormat.Currency(p.AmountReceived)</td>
+                                    <td class="text-end">@DisplayFormat.Currency(p.ChangeAmount)</td>
+                                    <td class="small text-muted">@(p.TransactionReference ?? "—")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="col-lg-4">
+            <div class="card dashboard-card"><div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Summary</h2>
+                <dl class="row mb-0 small">
+                    <dt class="col-6">Subtotal</dt><dd class="col-6 text-end">@DisplayFormat.Currency(s.SubTotal)</dd>
+                    <dt class="col-6">Discount</dt><dd class="col-6 text-end">@DisplayFormat.Currency(s.Discount)</dd>
+                    <dt class="col-6">Tax</dt><dd class="col-6 text-end">@DisplayFormat.Currency(s.Tax)</dd>
+                    <dt class="col-6 fw-bold">Total</dt><dd class="col-6 text-end fw-bold">@DisplayFormat.Currency(s.TotalAmount)</dd>
+                    <dt class="col-6">Payment</dt><dd class="col-6 text-end">@s.PaymentMethod</dd>
+                    <dt class="col-6">Status</dt><dd class="col-6 text-end"><span class="badge @(s.PaymentStatus == PaymentStatus.Paid ? "text-bg-success" : s.PaymentStatus == PaymentStatus.Refunded ? "text-bg-danger" : "text-bg-secondary")">@s.PaymentStatus</span></dd>
+                    @if (payment is not null)
+                    {
+                        <dt class="col-6">Received</dt><dd class="col-6 text-end">@DisplayFormat.Currency(payment.AmountReceived)</dd>
+                        if (payment.ChangeAmount > 0)
+                        {
+                            <dt class="col-6">Change</dt><dd class="col-6 text-end">@DisplayFormat.Currency(payment.ChangeAmount)</dd>
+                        }
+                    }
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(s.Notes))
+                {
+                    <hr />
+                    <p class="small text-muted mb-0"><strong>Notes:</strong> @s.Notes</p>
+                }
+            </div></div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,22 @@
+@model PharmacyManagementSystem.Mvc.Models.FinancialReports.ReconciliationPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.PaymentReconciliationResultDto>
+@using PharmacyManagementSystem.Mvc.Models.FinancialReports
+@{ ViewData["Title"] = "Payment Reconciliation"; var r = Model.Result; }
+<div class="container-fluid p-3 p-lg-4">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Financial Reports</a>
+    <h1 class="h3 mt-2 mb-4">Payment Reconciliation</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+    <div class="card dashboard-card mb-4"><div class="card-body"><partial name="_ReconciliationFilterForm" model="Model.Filter" /></div></div>
+    @if (r is not null)
+    {
+        <partial name="_ReconciliationStatus" model="r.PaymentTotalsCheck" />
+        <div class="row g-3">
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Total Sales</span><strong>@FinancialFormat.Rs(r.TotalSales)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Cash</span><strong>@FinancialFormat.Rs(r.CashPayments)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Card</span><strong>@FinancialFormat.Rs(r.CardPayments)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Bank</span><strong>@FinancialFormat.Rs(r.BankPayments)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Credit Sales</span><strong>@FinancialFormat.Rs(r.CreditSales)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Refunds</span><strong class="text-danger">@FinancialFormat.Rs(r.Refunds)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Outstanding Receivables</span><strong>@FinancialFormat.Rs(r.OutstandingReceivables)</strong></div></div>
+        </div>
+    }
+</div>

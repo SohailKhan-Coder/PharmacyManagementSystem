@@ -1,0 +1,47 @@
+@model PharmacyManagementSystem.Mvc.Models.Inventory.InventoryDetailsViewModel
+@{ ViewData["Title"] = Model.Stock.MedicineName; var s = Model.Stock; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <partial name="_PageHeader" model='new PageHeaderViewModel {
+        Title = s.MedicineName,
+        Subtitle = $"Barcode: {s.Barcode}",
+        Breadcrumbs = new[] {
+            new BreadcrumbItem { Text = "Inventory", Url = Url.Action("Index") },
+            new BreadcrumbItem { Text = s.MedicineName, IsActive = true }
+        },
+        Actions = Model.CanAdjust ? new Microsoft.AspNetCore.Html.HtmlString("<a href=\"" + Url.Action("Adjust", new { id = s.MedicineId }) + "\" class=\"btn btn-outline-primary btn-sm\"><i class=\"bi bi-sliders me-1\"></i>Adjust Stock</a>") : null
+    }' />
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Sellable Stock</span><strong>@DisplayFormat.Integer(s.SellableQuantity)</strong></div></div>
+        <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Total Stock</span><strong>@DisplayFormat.Integer(s.TotalRemainingQuantity)</strong></div></div>
+        <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Expired / Near Expiry</span><strong>@DisplayFormat.Integer(s.ExpiredRemainingQuantity) / @DisplayFormat.Integer(s.NearExpiryRemainingQuantity)</strong></div></div>
+        <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Status</span><strong>@(s.IsLowStock ? "Low Stock" : "OK")</strong><span class="text-muted small d-block">Reorder @DisplayFormat.Integer(s.ReorderLevel)</span></div></div>
+    </div>
+
+    <div class="card dashboard-card">
+        <div class="table-responsive">
+            <table class="table table-hover table-pharmacy mb-0">
+                <thead class="table-light"><tr><th>Batch</th><th>Expiry</th><th class="text-end">Qty</th><th class="text-end">Remaining</th><th class="text-end">Purchase</th><th class="text-end">Sale</th><th>Status</th></tr></thead>
+                <tbody>
+                @if (s.Batches.Count == 0)
+                {
+                    <tr><td colspan="7"><div class="empty-state"><i class="bi bi-box"></i>No batches in stock.</div></td></tr>
+                }
+                else foreach (var batch in s.Batches)
+                {
+                    <tr class="@(batch.IsExpired ? "table-danger" : batch.DaysUntilExpiry <= 30 ? "table-warning" : string.Empty)">
+                        <td>@batch.BatchNumber</td>
+                        <td>@DisplayFormat.Date(batch.ExpiryDate)</td>
+                        <td class="text-end">@DisplayFormat.Integer(batch.Quantity)</td>
+                        <td class="text-end fw-semibold">@DisplayFormat.Integer(batch.RemainingQuantity)</td>
+                        <td class="text-end">@DisplayFormat.Currency(batch.PurchasePrice)</td>
+                        <td class="text-end">@DisplayFormat.Currency(batch.SalePrice)</td>
+                        <td>@(batch.IsExpired ? "Expired" : batch.DaysUntilExpiry <= 30 ? $"{batch.DaysUntilExpiry}d left" : "OK")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,31 @@
+@{
+    var id = ViewData["EntityId"];
+    var canManage = ViewData["CanManage"] as bool? ?? false;
+    var canDelete = ViewData["CanDelete"] as bool? ?? false;
+    var isActive = ViewData["IsActive"] as bool? ?? true;
+    var entityName = ViewData["EntityName"] as string ?? "record";
+}
+
+@if (canManage)
+{
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Edit" asp-route-id="@id" class="btn btn-outline-primary">
+            <i class="bi bi-pencil me-1"></i>Edit
+        </a>
+        <form asp-action="ToggleActive" asp-route-id="@id" method="post" class="d-inline" data-confirm="Change active status for this @entityName?">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-secondary">
+                <i class="bi bi-toggle-@(isActive ? "off" : "on") me-1"></i>@(isActive ? "Deactivate" : "Activate")
+            </button>
+        </form>
+        @if (canDelete)
+        {
+            <form asp-action="Delete" asp-route-id="@id" method="post" class="d-inline" data-confirm="Delete this @entityName? This is a soft delete.">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-trash me-1"></i>Delete
+                </button>
+            </form>
+        }
+    </div>
+}

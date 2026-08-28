@@ -1,0 +1,184 @@
+@model PharmacyManagementSystem.Mvc.Models.Medicines.MedicineListViewModel
+@{
+    ViewData["Title"] = "Medicines";
+    var routeValues = new Dictionary<string, string?>
+    {
+        ["search"] = Model.Search,
+        ["barcode"] = Model.Barcode,
+        ["isActive"] = Model.IsActive?.ToString()?.ToLowerInvariant(),
+        ["pageSize"] = Model.PageSize.ToString()
+    };
+}
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Medicines</h1>
+            <p class="text-muted mb-0">Search, manage and monitor pharmacy inventory items.</p>
+        </div>
+        @if (Model.CanManage)
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Add Medicine
+            </a>
+        }
+    </div>
+
+    <div class="card dashboard-card mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label">Search</label>
+                    <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Name, barcode, category, company..." />
+                </div>
+                <div class="col-lg-3">
+                    <label class="form-label">Barcode Lookup</label>
+                    <input type="text" name="barcode" value="@Model.Barcode" class="form-control" placeholder="Exact barcode scan/search" />
+                </div>
+                <div class="col-lg-2">
+                    <label class="form-label">Status</label>
+                    <select name="isActive" class="form-select">
+                        @if (Model.IsActive is null)
+                        {
+                            <option value="" selected>All</option>
+                        }
+                        else
+                        {
+                            <option value="">All</option>
+                        }
+                        @if (Model.IsActive == true)
+                        {
+                            <option value="true" selected>Active</option>
+                        }
+                        else
+                        {
+                            <option value="true">Active</option>
+                        }
+                        @if (Model.IsActive == false)
+                        {
+                            <option value="false" selected>Inactive</option>
+                        }
+                        else
+                        {
+                            <option value="false">Inactive</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-1">
+                    <label class="form-label">Size</label>
+                    <select name="pageSize" class="form-select">
+                        @foreach (var size in new[] { 10, 25, 50, 100 })
+                        {
+                            if (Model.PageSize == size)
+                            {
+                                <option value="@size" selected>@size</option>
+                            }
+                            else
+                            {
+                                <option value="@size">@size</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="bi bi-search me-1"></i>Search
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card dashboard-card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Generic / Description</th>
+                        <th>Barcode</th>
+                        <th>Company</th>
+                        <th>Category</th>
+                        <th class="text-end">Stock</th>
+                        <th class="text-end">Reorder</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-5">
+                            <i class="bi bi-capsule display-6 d-block mb-2"></i>
+                            No medicines found.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var medicine in Model.Result.Items)
+                    {
+                        <tr class="@(medicine.IsLowStock ? "table-warning" : string.Empty)">
+                            <td>
+                                <a asp-action="Details" asp-route-id="@medicine.Id" class="fw-semibold text-decoration-none">
+                                    @medicine.Name
+                                </a>
+                            </td>
+                            <td class="text-muted small">@(string.IsNullOrWhiteSpace(medicine.Description) ? "—" : medicine.Description)</td>
+                            <td><code>@medicine.Barcode</code></td>
+                            <td>@medicine.CompanyName</td>
+                            <td>@medicine.CategoryName</td>
+                            <td class="text-end">
+                                @medicine.TotalRemainingQuantity
+                                @if (medicine.IsLowStock)
+                                {
+                                    <span class="badge text-bg-warning ms-1">Low</span>
+                                }
+                            </td>
+                            <td class="text-end">@medicine.ReorderLevel</td>
+                            <td>
+                                @if (medicine.IsActive)
+                                {
+                                    <span class="badge text-bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Details" asp-route-id="@medicine.Id" class="btn btn-outline-primary" title="Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    @if (Model.CanManage)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@medicine.Id" class="btn btn-outline-secondary" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @{
+        var pagination = new PharmacyManagementSystem.Mvc.Models.PaginationViewModel
+        {
+            Page = Model.Result.Page,
+            TotalPages = Model.Result.TotalPages,
+            TotalCount = Model.Result.TotalCount,
+            Controller = "Medicines",
+            Action = "Index",
+            RouteValues = routeValues
+        };
+    }
+    <partial name="_Pagination" model="pagination" />
+</div>

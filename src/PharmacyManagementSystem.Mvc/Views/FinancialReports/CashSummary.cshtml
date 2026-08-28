@@ -1,0 +1,44 @@
+@model PharmacyManagementSystem.Mvc.Models.FinancialReports.CashSummaryPageViewModel
+@using PharmacyManagementSystem.Mvc.Models.FinancialReports
+@{ ViewData["Title"] = "Daily Cash Summary"; var r = Model.Result; }
+<div class="container-fluid p-3 p-lg-4">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Financial Reports</a>
+    <h1 class="h3 mt-2 mb-4">Daily Cash Summary</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.SuccessMessage)) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+    <div class="card dashboard-card mb-4"><div class="card-body"><partial name="_ReconciliationFilterForm" model="Model.Filter" /></div></div>
+    @if (r is not null)
+    {
+        <partial name="_ReconciliationStatus" model="r.CashCheck" />
+        <div class="row g-3 mb-4">
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Cash Sales</span><strong>@FinancialFormat.Rs(r.CashSales)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Customer Cash Payments</span><strong>@FinancialFormat.Rs(r.CustomerCashPayments)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Refunds</span><strong class="text-danger">@FinancialFormat.Rs(r.Refunds)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Expected Closing</span><strong>@FinancialFormat.Rs(r.ExpectedClosingCash)</strong></div></div>
+        </div>
+        <form asp-action="CashSummary" method="post" class="card dashboard-card">
+            <div class="card-body row g-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Filter.FromDate" />
+                <input type="hidden" asp-for="Filter.ToDate" />
+                <input type="hidden" asp-for="Filter.DatePreset" />
+                <div class="col-md-4">
+                    <label asp-for="ActualClosingCash" class="form-label">Actual Closing Cash (Rs)</label>
+                    <input asp-for="ActualClosingCash" class="form-control" step="0.01" />
+                    <span asp-validation-for="ActualClosingCash" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Notes" class="form-label">Notes</label>
+                    <input asp-for="Notes" class="form-control" />
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Record Reconciliation</button>
+                </div>
+                @if (r.CashDifference.HasValue)
+                {
+                    <div class="col-12"><strong>Cash Difference:</strong> @FinancialFormat.Rs(r.CashDifference.Value)</div>
+                }
+            </div>
+        </form>
+    }
+</div>

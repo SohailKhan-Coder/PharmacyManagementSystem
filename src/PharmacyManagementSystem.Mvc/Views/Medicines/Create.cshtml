@@ -1,0 +1,69 @@
+@model PharmacyManagementSystem.Mvc.Models.Medicines.MedicineFormViewModel
+@{
+    ViewData["Title"] = "Add Medicine";
+    var lookupUrl = Url.Action("LookupBarcode", "Medicines") ?? string.Empty;
+}
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to medicines</a>
+        <h1 class="h3 mt-2 mb-1">Add Medicine</h1>
+        <p class="text-muted mb-0">Scan or enter a barcode to look up an existing medicine, then verify details before saving.</p>
+    </div>
+
+    <div class="card dashboard-card mb-3">
+        <div class="card-body p-4">
+            <label class="form-label fw-semibold" for="barcodeLookupInput">Barcode</label>
+            <div class="input-group medicine-barcode-group mb-2">
+                <button type="button" id="cameraScanBtn" class="btn btn-outline-secondary" title="Scan with camera" aria-label="Scan with camera">
+                    <i class="bi bi-camera me-1"></i>Camera Scan
+                </button>
+                <input id="barcodeLookupInput" class="form-control" placeholder="Scan or enter barcode..." autocomplete="off" autofocus />
+                <button type="button" id="barcodeSearchBtn" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>Search
+                </button>
+            </div>
+            <div id="barcodeLookupStatus" class="d-none"></div>
+        </div>
+    </div>
+
+    <div class="card dashboard-card">
+        <div class="card-body p-4">
+            <form asp-action="Create" method="post" novalidate id="createMedicineForm">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <partial name="_MedicineForm" model="Model" />
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary" id="saveMedicineBtn">
+                        <i class="bi bi-check-lg me-1"></i>Save Medicine
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="cameraScannerLabel"><i class="bi bi-camera me-2"></i>Camera Barcode Scanner</h2>
+                <button type="button" id="cameraCloseBtn" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <video id="cameraPreview" class="pos-camera-preview w-100 rounded border" playsinline muted autoplay></video>
+                <p id="cameraStatus" class="text-muted small mt-3 mb-0">Initializing camera...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="medicineCreateConfig" data-lookup-url="@lookupUrl"></div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://unpkg.com/@@zxing/library@0.21.3/umd/index.min.js"></script>
+    <script src="~/js/medicines.js" asp-append-version="true"></script>
+}
+

@@ -1,0 +1,100 @@
+@model PharmacyManagementSystem.Application.Common.Models.Sales.SaleDto
+@using PharmacyManagementSystem.Domain.Enums
+@using PharmacyManagementSystem.Mvc.Extensions
+@{ ViewData["Title"] = $"Invoice {Model.InvoiceNumber}"; Layout = "_Layout"; var payment = Model.Payment; }
+
+<div class="container-fluid p-3 p-lg-4 invoice-page">
+    <div class="d-print-none mb-3 d-flex gap-2">
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Sale</a>
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+    </div>
+
+    <div class="card dashboard-card invoice-card mx-auto" style="max-width: 800px;">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex justify-content-between align-items-start mb-4">
+                <div>
+                    <h1 class="h4 mb-1">Pharmacy Management</h1>
+                    <p class="text-muted small mb-0">Sales Invoice / Receipt</p>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold fs-5">@Model.InvoiceNumber</div>
+                    <div class="text-muted small">@Model.SaleDate.ToLocalTime().ToString("f")</div>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-sm-6">
+                    <div class="text-muted small text-uppercase">Customer</div>
+                    <div class="fw-semibold">@Model.CustomerName</div>
+                </div>
+                <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+                    <div class="text-muted small text-uppercase">Payment</div>
+                    <div>@Model.PaymentMethod · <span class="badge @(Model.PaymentStatus == PaymentStatus.Paid ? "text-bg-success" : Model.PaymentStatus == PaymentStatus.Refunded ? "text-bg-danger" : "text-bg-secondary")">@Model.PaymentStatus</span></div>
+                </div>
+            </div>
+
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Item</th><th>Batch</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.MedicineName</td>
+                        <td class="small text-muted">@item.BatchNumber</td>
+                        <td class="text-end">@item.Quantity</td>
+                        <td class="text-end">@DisplayFormat.Currency(item.UnitPrice)</td>
+                        <td class="text-end">@DisplayFormat.Currency(item.LineTotal)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+
+            <div class="row justify-content-end mt-3">
+                <div class="col-sm-5">
+                    <dl class="row mb-0 small">
+                        <dt class="col-6">Subtotal</dt><dd class="col-6 text-end">@DisplayFormat.Currency(Model.SubTotal)</dd>
+                        <dt class="col-6">Discount</dt><dd class="col-6 text-end">@DisplayFormat.Currency(Model.Discount)</dd>
+                        <dt class="col-6">Tax</dt><dd class="col-6 text-end">@DisplayFormat.Currency(Model.Tax)</dd>
+                        <dt class="col-6 fw-bold fs-6">Total Due</dt><dd class="col-6 text-end fw-bold fs-6">@DisplayFormat.Currency(Model.TotalAmount)</dd>
+                    </dl>
+                </div>
+            </div>
+
+            @if (payment is not null)
+            {
+                <div class="border rounded p-3 mt-4 bg-light">
+                    <div class="text-muted small text-uppercase mb-2">Payment Details</div>
+                    <dl class="row mb-0 small">
+                        <dt class="col-sm-4">Method</dt><dd class="col-sm-8">@payment.PaymentMethod</dd>
+                        <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@payment.PaymentStatus</dd>
+                        <dt class="col-sm-4">Amount Received</dt><dd class="col-sm-8">@DisplayFormat.Currency(payment.AmountReceived)</dd>
+                        @if (payment.ChangeAmount > 0)
+                        {
+                            <dt class="col-sm-4">Change</dt><dd class="col-sm-8">@DisplayFormat.Currency(payment.ChangeAmount)</dd>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(payment.TransactionReference))
+                        {
+                            <dt class="col-sm-4">Reference</dt><dd class="col-sm-8">@payment.TransactionReference</dd>
+                        }
+                        <dt class="col-sm-4">Payment Date</dt><dd class="col-sm-8">@DisplayFormat.DateTimeLocal(payment.PaymentDate)</dd>
+                    </dl>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <p class="small text-muted mt-4 mb-0">@Model.Notes</p>
+            }
+
+            <p class="text-center text-muted small mt-5 mb-0">Thank you for your purchase.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        .app-shell .sidebar, .app-navbar, .d-print-none { display: none !important; }
+        .app-main { margin: 0 !important; }
+        .invoice-card { border: none !important; box-shadow: none !important; }
+    }
+</style>

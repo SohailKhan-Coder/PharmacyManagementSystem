@@ -1,0 +1,94 @@
+@model PharmacyManagementSystem.Mvc.Models.Returns.ReturnHistoryViewModel
+@using PharmacyManagementSystem.Mvc.Models.Returns
+@{ ViewData["Title"] = "Return History"; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <partial name="_PageHeader" model='new PageHeaderViewModel {
+        Title = "Return History",
+        Subtitle = "Combined sales and purchase return transactions.",
+        Breadcrumbs = new[] {
+            new BreadcrumbItem { Text = "Monitoring" },
+            new BreadcrumbItem { Text = "Return History", IsActive = true }
+        }
+    }' />
+
+    <div class="card dashboard-card filter-card mb-4"><div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-lg-4">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Return #, invoice, customer, supplier..." />
+            </div>
+            <div class="col-lg-2">
+                <label class="form-label">From</label>
+                <input type="date" name="dateFrom" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-lg-2">
+                <label class="form-label">To</label>
+                <input type="date" name="dateTo" value="@Model.DateTo?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-lg-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search me-1"></i>Filter</button>
+                <a asp-action="History" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div></div>
+
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <div class="card dashboard-card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <strong>Sales Returns</strong>
+                    <a asp-controller="SalesReturns" asp-action="Index" class="small">View all</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-pharmacy mb-0">
+                        <thead class="table-light"><tr><th>Return #</th><th>Invoice</th><th>Date</th><th class="text-end">Refund</th></tr></thead>
+                        <tbody>
+                        @if (Model.SalesReturns.Items.Count == 0)
+                        {
+                            <tr><td colspan="4"><div class="empty-state py-4"><i class="bi bi-arrow-return-left"></i>No sales returns.</div></td></tr>
+                        }
+                        else foreach (var item in Model.SalesReturns.Items)
+                        {
+                            <tr>
+                                <td><a asp-controller="SalesReturns" asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none fw-semibold">@item.ReturnNumber</a></td>
+                                <td>@item.SaleInvoiceNumber</td>
+                                <td>@item.ReturnDate.ToLocalTime().ToString("g")</td>
+                                <td class="text-end text-danger">@DisplayFormat.Currency(item.TotalRefund)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <div class="card dashboard-card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <strong>Purchase Returns</strong>
+                    <a asp-controller="PurchaseReturns" asp-action="Index" class="small">View all</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-pharmacy mb-0">
+                        <thead class="table-light"><tr><th>Return #</th><th>Invoice</th><th>Date</th><th class="text-end">Amount</th></tr></thead>
+                        <tbody>
+                        @if (Model.PurchaseReturns.Items.Count == 0)
+                        {
+                            <tr><td colspan="4"><div class="empty-state py-4"><i class="bi bi-arrow-return-right"></i>No purchase returns.</div></td></tr>
+                        }
+                        else foreach (var item in Model.PurchaseReturns.Items)
+                        {
+                            <tr>
+                                <td><a asp-controller="PurchaseReturns" asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none fw-semibold">@item.ReturnNumber</a></td>
+                                <td>@item.PurchaseInvoiceNumber</td>
+                                <td>@item.ReturnDate.ToString("d")</td>
+                                <td class="text-end">@DisplayFormat.Currency(item.TotalAmount)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

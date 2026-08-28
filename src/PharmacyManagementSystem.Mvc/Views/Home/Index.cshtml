@@ -1,0 +1,310 @@
+@model PharmacyManagementSystem.Mvc.Models.Home.DashboardViewModel
+@using System.Text.Json
+@using PharmacyManagementSystem.Application.Common.Models.Dashboard
+@using PharmacyManagementSystem.Domain.Enums
+@{
+    ViewData["Title"] = "Dashboard";
+    var canViewFinancials = Model.CanViewFinancials;
+    var initialJson = Model.Summary is null
+        ? "null"
+        : JsonSerializer.Serialize(Model.Summary, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+}
+
+<div class="dashboard-v2 container-fluid p-3 p-lg-4" id="dashboardRoot"
+     data-can-view-financials="@canViewFinancials.ToString().ToLowerInvariant()"
+     data-refresh-url="@Url.Action("DashboardData", "Home")"
+     data-charts-url="@Url.Action("DashboardCharts", "Home")">
+    <div class="dashboard-toolbar d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="dashboard-title h3 mb-1">Dashboard</h1>
+            <p class="dashboard-subtitle text-muted mb-0">Pharmacy overview with live metrics from the API.</p>
+            <p class="dashboard-period small text-muted mb-0 mt-1" id="dashboardPeriodLabel"></p>
+        </div>
+        <div class="dashboard-toolbar-actions d-flex flex-wrap align-items-center gap-2">
+            <div class="dashboard-filter-group">
+                <label class="visually-hidden" for="dashboardDatePreset">Date range</label>
+                <select id="dashboardDatePreset" class="form-select form-select-sm dashboard-select">
+                    <option value="0">Today</option>
+                    <option value="2">Last 7 Days</option>
+                    <option value="3" selected>Last 30 Days</option>
+                    <option value="4">This Month</option>
+                    <option value="5">Last Month</option>
+                    <option value="6">This Year</option>
+                    <option value="7">Custom Range</option>
+                </select>
+            </div>
+            <div class="dashboard-custom-range d-none align-items-center gap-2" id="dashboardCustomRange">
+                <input type="date" id="dashboardFromDate" class="form-control form-control-sm" aria-label="From date" />
+                <span class="text-muted small">to</span>
+                <input type="date" id="dashboardToDate" class="form-control form-control-sm" aria-label="To date" />
+                <button type="button" class="btn btn-sm btn-outline-primary" id="dashboardApplyCustomRange">Apply</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="dashboardRefreshBtn" title="Refresh dashboard">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+            </button>
+        </div>
+    </div>
+
+    <div id="dashboardError" class="alert alert-danger dashboard-error d-none" role="alert">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-exclamation-octagon me-2"></i><span id="dashboardErrorMessage"></span></span>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="dashboardRetryBtn">Retry</button>
+        </div>
+    </div>
+
+    <div id="dashboardContent">
+        <div class="row g-3 mb-4" id="dashboardSummaryCards"></div>
+
+        <div class="dashboard-quick-actions mb-4" id="dashboardQuickActions">
+            <div class="dashboard-card p-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <h2 class="dashboard-section-title h6 mb-0"><i class="bi bi-lightning-charge me-2"></i>Quick Actions</h2>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    @if (User.CanProcessSales())
+                    {
+                        <a asp-controller="Sales" asp-action="Pos" class="btn btn-primary btn-sm"><i class="bi bi-cart-plus me-1"></i>New Sale</a>
+                    }
+                    @if (User.CanManageMasterData())
+                    {
+                        <a asp-controller="Medicines" asp-action="Create" class="btn btn-outline-primary btn-sm"><i class="bi bi-capsule me-1"></i>Add Medicine</a>
+                    }
+                    @if (User.CanManagePurchases())
+                    {
+                        <a asp-controller="Purchases" asp-action="Create" class="btn btn-outline-primary btn-sm"><i class="bi bi-bag-plus me-1"></i>New Purchase</a>
+                    }
+                    @if (User.CanManageCustomers())
+                    {
+                        <a asp-controller="Customers" asp-action="Create" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-plus me-1"></i>Add Customer</a>
+                    }
+                    @if (User.CanManageMasterData())
+                    {
+                        <a asp-controller="Suppliers" asp-action="Create" class="btn btn-outline-secondary btn-sm"><i class="bi bi-truck me-1"></i>Add Supplier</a>
+                    }
+                    @if (User.CanViewReports())
+                    {
+                        <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-graph-up me-1"></i>View Reports</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-xxl-8">
+                <div class="dashboard-card h-100 p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="dashboard-section-title h6 mb-0"><i class="bi bi-bar-chart-line me-2"></i>Sales vs Purchases</h2>
+                    </div>
+                    <div class="dashboard-chart-wrap">
+                        <canvas id="trendChart" aria-label="Sales purchases and profit trend chart"></canvas>
+                        <div class="dashboard-chart-empty d-none" id="trendChartEmpty">No sales data available for this period.</div>
+                    </div>
+                </div>
+            </div>
+            @if (canViewFinancials)
+            {
+                <div class="col-xxl-4">
+                    <div class="dashboard-card h-100 p-3">
+                        <h2 class="dashboard-section-title h6 mb-3"><i class="bi bi-wallet2 me-2"></i>Payment Methods</h2>
+                        <div class="dashboard-chart-wrap dashboard-chart-wrap-sm">
+                            <canvas id="paymentChart" aria-label="Payment methods chart"></canvas>
+                            <div class="dashboard-chart-empty d-none" id="paymentChartEmpty">No payment data available for this period.</div>
+                        </div>
+                        <div class="dashboard-payment-stats mt-3" id="paymentSummaryStats"></div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-xl-6">
+                <div class="dashboard-card h-100 p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="dashboard-section-title h6 mb-0"><i class="bi bi-graph-up me-2"></i>Sales Trend</h2>
+                        <div class="dashboard-mini-metrics" id="salesOverviewMetrics"></div>
+                    </div>
+                    <div class="dashboard-chart-wrap">
+                        <canvas id="salesOverviewChart" aria-label="Daily sales trend chart"></canvas>
+                        <div class="dashboard-chart-empty d-none" id="salesOverviewEmpty">No sales data available for this period.</div>
+                    </div>
+                </div>
+            </div>
+            @if (canViewFinancials)
+            {
+                <div class="col-xl-6">
+                    <div class="dashboard-card h-100 p-3">
+                        <h2 class="dashboard-section-title h6 mb-3"><i class="bi bi-currency-exchange me-2"></i>Profit Trend</h2>
+                        <div class="dashboard-chart-wrap">
+                            <canvas id="profitChart" aria-label="Daily profit trend chart"></canvas>
+                            <div class="dashboard-chart-empty d-none" id="profitChartEmpty">No profit data available for this period.</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-xl-7">
+                <div class="dashboard-card h-100 p-3">
+                    <h2 class="dashboard-section-title h6 mb-3"><i class="bi bi-bar-chart me-2"></i>Top Selling Medicines</h2>
+                    <div class="dashboard-chart-wrap dashboard-chart-wrap-sm">
+                        <canvas id="topMedicinesChart" aria-label="Top selling medicines chart"></canvas>
+                        <div class="dashboard-chart-empty d-none" id="topMedicinesChartEmpty">No sales data available for this period.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-5">
+                <div class="dashboard-card h-100 p-3">
+                    <h2 class="dashboard-section-title h6 mb-3"><i class="bi bi-boxes me-2"></i>Inventory Status</h2>
+                    <div class="dashboard-chart-wrap dashboard-chart-wrap-sm">
+                        <canvas id="inventoryStatusChart" aria-label="Inventory status chart"></canvas>
+                        <div class="dashboard-chart-empty d-none" id="inventoryStatusChartEmpty">No inventory data available.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-xl-5">
+                <div class="dashboard-card h-100 p-3">
+                    <h2 class="dashboard-section-title h6 mb-3"><i class="bi bi-calendar2-x me-2"></i>Expiry Analysis</h2>
+                    <div class="dashboard-chart-wrap dashboard-chart-wrap-sm">
+                        <canvas id="expiryAnalysisChart" aria-label="Expiry analysis chart"></canvas>
+                        <div class="dashboard-chart-empty d-none" id="expiryAnalysisChartEmpty">No expiry alerts.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-7">
+                <div class="dashboard-card h-100">
+                    <div class="dashboard-card-header d-flex justify-content-between align-items-center">
+                        <h2 class="dashboard-section-title h6 mb-0"><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Low Stock Alert</h2>
+                        <a asp-controller="Reports" asp-action="LowStock" class="btn btn-sm btn-outline-danger">View Stock</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-pharmacy mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Medicine</th>
+                                    <th class="text-end">Stock</th>
+                                    <th class="text-end">Reorder</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lowStockBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-card mb-4">
+            <div class="dashboard-card-header">
+                <h2 class="dashboard-section-title h6 mb-0"><i class="bi bi-calendar-event me-2"></i>Expiry Alerts</h2>
+            </div>
+            <div class="p-3">
+                <ul class="nav nav-tabs dashboard-expiry-tabs mb-3" id="expiryTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#expiredTab" type="button" role="tab">Expired <span class="badge text-bg-secondary ms-1" id="expiredCountBadge">0</span></button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#expiry30Tab" type="button" role="tab">30 Days <span class="badge text-bg-warning ms-1" id="expiry30CountBadge">0</span></button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#expiry60Tab" type="button" role="tab">60 Days <span class="badge text-bg-warning ms-1" id="expiry60CountBadge">0</span></button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#expiry90Tab" type="button" role="tab">90 Days <span class="badge text-bg-info ms-1" id="expiry90CountBadge">0</span></button>
+                    </li>
+                </ul>
+                <div class="tab-content" id="expiryTabContent">
+                    <div class="tab-pane fade show active" id="expiredTab" role="tabpanel"><div class="table-responsive"><table class="table table-sm table-pharmacy mb-0"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Qty</th></tr></thead><tbody id="expiredBody"></tbody></table></div></div>
+                    <div class="tab-pane fade" id="expiry30Tab" role="tabpanel"><div class="table-responsive"><table class="table table-sm table-pharmacy mb-0"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Days</th></tr></thead><tbody id="expiry30Body"></tbody></table></div></div>
+                    <div class="tab-pane fade" id="expiry60Tab" role="tabpanel"><div class="table-responsive"><table class="table table-sm table-pharmacy mb-0"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Days</th></tr></thead><tbody id="expiry60Body"></tbody></table></div></div>
+                    <div class="tab-pane fade" id="expiry90Tab" role="tabpanel"><div class="table-responsive"><table class="table table-sm table-pharmacy mb-0"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Days</th></tr></thead><tbody id="expiry90Body"></tbody></table></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+                <div class="dashboard-card h-100">
+                    <div class="dashboard-card-header d-flex justify-content-between align-items-center">
+                        <h2 class="dashboard-section-title h6 mb-0"><i class="bi bi-receipt me-2"></i>Recent Sales</h2>
+                        <a asp-controller="Sales" asp-action="Index" class="small text-decoration-none">View All</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-pharmacy mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Invoice</th>
+                                    <th>Customer</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Total</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentSalesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="dashboard-card h-100">
+                    <div class="dashboard-card-header d-flex justify-content-between align-items-center">
+                        <h2 class="dashboard-section-title h6 mb-0"><i class="bi bi-bag-check me-2"></i>Recent Purchases</h2>
+                        @if (User.CanManagePurchases())
+                        {
+                            <a asp-controller="Purchases" asp-action="Index" class="small text-decoration-none">View All</a>
+                        }
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-pharmacy mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Invoice</th>
+                                    <th>Supplier</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Total</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentPurchasesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <script>
+            window.dashboardInitialError = @Html.Raw(JsonSerializer.Serialize(Model.ErrorMessage));
+        </script>
+    }
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        window.dashboardInitialData = @Html.Raw(initialJson);
+    </script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}
+
+@functions {
+    private static string FormatPresetLabel(DashboardDatePreset preset) => preset switch
+    {
+        DashboardDatePreset.Today => "Today",
+        DashboardDatePreset.Yesterday => "Yesterday",
+        DashboardDatePreset.Last7Days => "Last 7 Days",
+        DashboardDatePreset.Last30Days => "Last 30 Days",
+        DashboardDatePreset.ThisMonth => "This Month",
+        DashboardDatePreset.LastMonth => "Last Month",
+        DashboardDatePreset.ThisYear => "This Year",
+        DashboardDatePreset.Custom => "Custom Range",
+        _ => preset.ToString()
+    };
+}

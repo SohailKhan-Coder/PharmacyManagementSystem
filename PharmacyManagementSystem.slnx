@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PharmacyManagementSystem.Api/PharmacyManagementSystem.Api.csproj" />
+    <Project Path="src/PharmacyManagementSystem.Application/PharmacyManagementSystem.Application.csproj" />
+    <Project Path="src/PharmacyManagementSystem.Domain/PharmacyManagementSystem.Domain.csproj" />
+    <Project Path="src/PharmacyManagementSystem.Infrastructure/PharmacyManagementSystem.Infrastructure.csproj" />
+    <Project Path="src/PharmacyManagementSystem.Mvc/PharmacyManagementSystem.Mvc.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PharmacyManagementSystem.UnitTests/PharmacyManagementSystem.UnitTests.csproj" />
+    <Project Path="tests/PharmacyManagementSystem.IntegrationTests/PharmacyManagementSystem.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

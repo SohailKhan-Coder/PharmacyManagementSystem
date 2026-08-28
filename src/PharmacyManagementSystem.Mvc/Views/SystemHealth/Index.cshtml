@@ -1,0 +1,62 @@
+@model PharmacyManagementSystem.Mvc.Models.SystemHealth.SystemHealthStatusViewModel
+@{
+    ViewData["Title"] = "System Health";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">System Health</h1>
+            <p class="text-muted mb-0">Operational status for administratoRs</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-muted">Application</h2>
+                    <span class="badge @(Model.ApplicationStatus == "Healthy" ? "text-bg-success" : "text-bg-danger")">
+                        @Model.ApplicationStatus
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-muted">API</h2>
+                    <span class="badge @(Model.ApiStatus == "Healthy" ? "text-bg-success" : "text-bg-danger")">
+                        @Model.ApiStatus
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h6 text-muted">Database</h2>
+                    <span class="badge @(Model.DatabaseStatus == "Healthy" ? "text-bg-success" : "text-bg-danger")">
+                        @Model.DatabaseStatus
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-body">
+            <p class="mb-1"><strong>Checked at:</strong> @Model.CheckedAtUtc.ToLocalTime().ToString("g") UTC</p>
+            @if (Model.LastSuccessfulHealthCheckUtc.HasValue)
+            {
+                <p class="mb-0 text-muted">
+                    Last successful health check:
+                    @Model.LastSuccessfulHealthCheckUtc.Value.ToLocalTime().ToString("g")
+                </p>
+            }
+        </div>
+    </div>
+</div>

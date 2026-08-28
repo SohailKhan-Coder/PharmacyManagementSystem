@@ -1,0 +1,31 @@
+@model IReadOnlyList<PharmacyManagementSystem.Mvc.ViewComponents.NavItem>
+@{
+    var currentController = ViewBag.CurrentController as string;
+}
+
+<aside class="app-sidebar d-none d-lg-flex flex-column">
+    <div class="sidebar-brand px-4 py-4">
+        <div class="brand-icon"><i class="bi bi-heart-pulse-fill"></i></div>
+        <div>
+            <div class="brand-title">PharmaCare</div>
+            <div class="brand-subtitle">Management Portal</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav flex-grow-1 px-3 pb-4">
+        @await Html.PartialAsync("_SidebarLinks", Model)
+    </nav>
+</aside>
+
+<div class="offcanvas offcanvas-start app-sidebar-offcanvas d-lg-none" tabindex="-1" id="sidebarOffcanvas" aria-labelledby="sidebarOffcanvasLabel">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title" id="sidebarOffcanvasLabel">
+            <i class="bi bi-heart-pulse-fill text-primary me-2"></i>PharmaCare
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body px-3">
+        <nav class="sidebar-nav">
+            @await Html.PartialAsync("_SidebarLinks", Model)
+        </nav>
+    </div>
+</div>

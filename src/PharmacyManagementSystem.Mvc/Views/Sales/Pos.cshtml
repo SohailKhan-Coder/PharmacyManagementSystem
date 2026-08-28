@@ -1,0 +1,175 @@
+@model PharmacyManagementSystem.Mvc.Models.Sales.PosViewModel
+@using System.Text.Json
+@using PharmacyManagementSystem.Domain.Enums
+@{ ViewData["Title"] = "Sales / POS"; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <partial name="_PageHeader" model='new PageHeaderViewModel {
+        Title = "Point of Sale",
+        Subtitle = "Scan barcodes, build a cart, verify payment, and complete the sale.",
+        Breadcrumbs = new[] {
+            new BreadcrumbItem { Text = "Operations" },
+            new BreadcrumbItem { Text = "POS", IsActive = true }
+        }
+    }' />
+
+    <div id="posConfig"
+         data-lookup-url="@Url.Action("LookupBarcode", "Sales")"
+         data-preview-url="@Url.Action("PreviewTotal", "Sales")"
+         data-complete-url="@Url.Action("CompleteSale", "Sales")"></div>
+    <script type="application/json" id="posInitialCart">@Html.Raw(JsonSerializer.Serialize(Model.Lines.Select(l => new { l.MedicineId, l.MedicineName, l.Barcode, l.AvailableStock, l.Quantity })))</script>
+
+    <div id="posAlerts" class="mb-2"></div>
+
+    <form id="posCheckoutForm" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card dashboard-card mb-4"><div class="card-body p-4">
+                    <div class="form-section-title">Add Medicine</div>
+                    <div class="input-group">
+                        <button type="button" id="cameraScanBtn" class="btn btn-outline-secondary" title="Scan with camera" aria-label="Scan with camera">
+                            <i class="bi bi-camera"></i>
+                        </button>
+                        <input id="barcodeInput" class="form-control" placeholder="Scan or enter barcode..." autocomplete="off" autofocus />
+                        <button type="button" id="barcodeAddBtn" class="btn btn-outline-primary">Add</button>
+                    </div>
+                    <div class="form-text">USB scanners: focus this field and scan — Enter is sent automatically. Manual entry also works.</div>
+                </div></div>
+
+                <div class="card dashboard-card"><div class="table-responsive">
+                    <table class="table table-hover table-pharmacy mb-0">
+                        <thead class="table-light"><tr><th>Medicine</th><th>Barcode</th><th class="text-end">Stock</th><th class="text-end">Qty</th></tr></thead>
+                        <tbody id="posCartBody"></tbody>
+                    </table>
+                </div></div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card dashboard-card pos-cart-panel"><div class="card-body p-4">
+                    <div class="form-section-title">Checkout</div>
+                    <div class="mb-3">
+                        <label asp-for="InvoiceNumber" class="form-label"></label>
+                        <input asp-for="InvoiceNumber" id="posInvoiceNumber" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CustomerId" class="form-label"></label>
+                        <select asp-for="CustomerId" id="posCustomerId" asp-items="Model.Customers" class="form-select"><option value="">Select customer...</option></select>
+                        <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="Discount" class="form-label"></label>
+                            <input asp-for="Discount" id="posDiscount" class="form-control" value="0" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Tax" class="form-label"></label>
+                            <input asp-for="Tax" id="posTax" class="form-control" value="0" />
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes" id="posNotes" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="button" id="posCheckoutBtn" class="btn btn-primary w-100 py-2" disabled>
+                        <i class="bi bi-cash-coin me-1"></i>Complete Sale
+                    </button>
+                </div></div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="cameraScannerLabel"><i class="bi bi-camera me-2"></i>Camera Barcode Scanner</h2>
+                <button type="button" id="cameraCloseBtn" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <video id="cameraPreview" class="pos-camera-preview w-100 rounded border" playsinline muted autoplay></video>
+                <p id="cameraStatus" class="text-muted small mt-3 mb-0">Initializing camera...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content pos-payment-modal">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h2 class="modal-title h4 mb-1" id="paymentModalLabel"><i class="bi bi-wallet2 me-2 text-primary"></i>Payment Verification</h2>
+                    <p class="text-muted small mb-0">Verify payment before completing the sale. Totals are calculated on the server.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="paymentCancelTopBtn"></button>
+            </div>
+            <div class="modal-body pt-3">
+                <div id="paymentError" class="alert alert-danger d-none" role="alert"></div>
+
+                <div class="row g-4">
+                    <div class="col-md-5">
+                        <div class="pos-payment-summary p-4 rounded h-100">
+                            <div class="text-muted small text-uppercase mb-2">Sale Summary</div>
+                            <dl class="row mb-0 small">
+                                <dt class="col-6">Subtotal</dt><dd class="col-6 text-end" id="paySubTotal">Rs 0.00</dd>
+                                <dt class="col-6">Discount</dt><dd class="col-6 text-end" id="payDiscount">Rs 0.00</dd>
+                                <dt class="col-6">Tax</dt><dd class="col-6 text-end" id="payTax">Rs 0.00</dd>
+                            </dl>
+                            <hr />
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold">Total</span>
+                                <span class="fs-4 fw-bold text-primary" id="payTotal">Rs 0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="mb-3">
+                            <label for="payMethod" class="form-label fw-semibold">Payment Method</label>
+                            <select id="payMethod" class="form-select form-select-lg">
+                                @foreach (PaymentMethod method in Enum.GetValues(typeof(PaymentMethod)))
+                                {
+                                    <option value="@((int)method)">@method</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payAmountReceived" class="form-label fw-semibold">Amount Received</label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text">Rs</span>
+                                <input type="number" id="payAmountReceived" class="form-control text-end" min="0" step="0.01" />
+                            </div>
+                        </div>
+                        <div class="mb-3" id="payChangeRow">
+                            <label class="form-label fw-semibold">Change</label>
+                            <div class="form-control form-control-lg bg-light fw-bold text-success text-end" id="payChange">Rs 0.00</div>
+                        </div>
+                        <div class="mb-3 d-none" id="payReferenceRow">
+                            <label for="payReference" class="form-label fw-semibold">Transaction Reference</label>
+                            <input type="text" id="payReference" class="form-control form-control-lg" maxlength="100" placeholder="Enter transaction / reference number" />
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label fw-semibold">Payment Status</label>
+                            <div class="form-control form-control-lg bg-light fw-semibold" id="payStatusPreview">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal" id="paymentCancelBtn">Cancel</button>
+                <button type="button" class="btn btn-primary btn-lg px-4" id="paymentCompleteBtn">
+                    <i class="bi bi-check-circle me-1"></i>Complete Payment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://unpkg.com/@@zxing/library@0.21.3/umd/index.min.js" crossorigin="anonymous"></script>
+    <script src="~/js/pos.js" asp-append-version="true"></script>
+}

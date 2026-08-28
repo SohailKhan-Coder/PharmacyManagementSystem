@@ -1,0 +1,42 @@
+@model PharmacyManagementSystem.Mvc.Models.Shared.PageHeaderViewModel
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        @if (Model.Breadcrumbs.Count > 0)
+        {
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2">
+                    @foreach (var crumb in Model.Breadcrumbs)
+                    {
+                        if (crumb.IsActive)
+                        {
+                            <li class="breadcrumb-item active" aria-current="page">@crumb.Text</li>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(crumb.Url))
+                        {
+                            <li class="breadcrumb-item"><a href="@crumb.Url" class="text-decoration-none">@crumb.Text</a></li>
+                        }
+                        else
+                        {
+                            <li class="breadcrumb-item">@crumb.Text</li>
+                        }
+                    }
+                </ol>
+            </nav>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.BackUrl))
+        {
+            <a href="@Model.BackUrl" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>@Model.BackText</a>
+        }
+
+        <h1 class="h3 mb-1 @(Model.Breadcrumbs.Count > 0 || !string.IsNullOrWhiteSpace(Model.BackUrl) ? "mt-1" : string.Empty)">@Model.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+        {
+            <p class="text-muted mb-0">@Model.Subtitle</p>
+        }
+    </div>
+    @if (Model.Actions is not null)
+    {
+        <div class="d-flex flex-wrap gap-2">@Model.Actions</div>
+    }
+</div>

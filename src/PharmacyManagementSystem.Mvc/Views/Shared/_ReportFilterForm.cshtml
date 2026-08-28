@@ -1,0 +1,110 @@
+@model PharmacyManagementSystem.Mvc.Models.Reports.ReportFilterFormViewModel
+
+<form method="get" asp-controller="Reports" asp-action="@Model.Action" class="row g-3 align-items-end">
+    @if (Model.ShowSearch)
+    {
+        <div class="col-lg-3">
+            <label class="form-label">Search</label>
+            <input type="text" name="search" value="@Model.Filter.Search" class="form-control" placeholder="Invoice, name..." />
+        </div>
+    }
+    @if (Model.ShowDateRange)
+    {
+        <div class="col-lg-2">
+            <label class="form-label">From Date</label>
+            <input type="date" name="fromDate" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-lg-2">
+            <label class="form-label">To Date</label>
+            <input type="date" name="toDate" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+    }
+    @if (Model.ShowMedicine)
+    {
+        <div class="col-lg-2">
+            <label class="form-label">Medicine</label>
+            <select name="medicineId" class="form-select">
+                <option value="">All</option>
+                @foreach (var item in Model.Options.Medicines)
+                {
+                    if (Model.Filter.MedicineId?.ToString() == item.Value) { <option value="@item.Value" selected>@item.Text</option> }
+                    else { <option value="@item.Value">@item.Text</option> }
+                }
+            </select>
+        </div>
+    }
+    @if (Model.ShowCategory)
+    {
+        <div class="col-lg-2">
+            <label class="form-label">Category</label>
+            <select name="categoryId" class="form-select">
+                <option value="">All</option>
+                @foreach (var item in Model.Options.Categories)
+                {
+                    if (Model.Filter.CategoryId?.ToString() == item.Value) { <option value="@item.Value" selected>@item.Text</option> }
+                    else { <option value="@item.Value">@item.Text</option> }
+                }
+            </select>
+        </div>
+    }
+    @if (Model.ShowSupplier)
+    {
+        <div class="col-lg-2">
+            <label class="form-label">Supplier</label>
+            <select name="supplierId" class="form-select">
+                <option value="">All</option>
+                @foreach (var item in Model.Options.Suppliers)
+                {
+                    if (Model.Filter.SupplierId?.ToString() == item.Value) { <option value="@item.Value" selected>@item.Text</option> }
+                    else { <option value="@item.Value">@item.Text</option> }
+                }
+            </select>
+        </div>
+    }
+    @if (Model.ShowPaymentMethod)
+    {
+        <div class="col-lg-2">
+            <label class="form-label">Payment Method</label>
+            <select name="paymentMethod" class="form-select">
+                <option value="">All</option>
+                @foreach (PharmacyManagementSystem.Domain.Enums.PaymentMethod method in Enum.GetValues(typeof(PharmacyManagementSystem.Domain.Enums.PaymentMethod)))
+                {
+                    var val = ((int)method).ToString();
+                    if (Model.Filter.PaymentMethod == method) { <option value="@val" selected>@method</option> }
+                    else { <option value="@val">@method</option> }
+                }
+            </select>
+        </div>
+    }
+    @if (Model.ShowExpiryOptions)
+    {
+        <div class="col-lg-2">
+            <label class="form-label">Within Days</label>
+            <input type="number" name="withinDays" value="@Model.Filter.WithinDays" min="0" max="365" class="form-control" />
+        </div>
+        <div class="col-lg-2 d-flex align-items-end gap-3 pb-1">
+            <div class="form-check">
+                <input type="checkbox" name="includeExpiring" value="true" class="form-check-input" @(Model.Filter.IncludeExpiring ? "checked" : null) />
+                <label class="form-check-label small">Expiring</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" name="includeExpired" value="true" class="form-check-input" @(Model.Filter.IncludeExpired ? "checked" : null) />
+                <label class="form-check-label small">Expired</label>
+            </div>
+        </div>
+    }
+    <div class="col-lg-2">
+        <label class="form-label">Page Size</label>
+        <select name="pageSize" class="form-select">
+            @foreach (var size in new[] { 10, 25, 50, 100 })
+            {
+                if (Model.Filter.PageSize == size) { <option value="@size" selected>@size</option> }
+                else { <option value="@size">@size</option> }
+            }
+        </select>
+    </div>
+    <div class="col-lg-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply Filters</button>
+        <a asp-controller="Reports" asp-action="@Model.Action" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>

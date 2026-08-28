@@ -1,0 +1,85 @@
+@model PharmacyManagementSystem.Mvc.Models.Backup.BackupListViewModel
+@using PharmacyManagementSystem.Mvc.Models.Backup
+@{
+    ViewData["Title"] = "Database Backups";
+}
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Database Backups</h1>
+            <p class="text-muted mb-0">Create, verify, and review full database backups.</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model.Permissions.CanRestore)
+            {
+                <a asp-action="Restore" class="btn btn-outline-danger">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Restore
+                </a>
+            }
+            <form asp-action="Create" method="post" data-confirm="Create a full database backup now?" data-loading="true">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-database-down me-1"></i> Create Backup
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(TempData["Success"] as string))
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(TempData["Error"] as string))
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning">@Model.ErrorMessage</div>
+    }
+
+    <div class="card dashboard-card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>File</th>
+                        <th>Size</th>
+                        <th>Created By</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Result is null || Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-5">No backups recorded yet.</td></tr>
+                }
+                else foreach (var backup in Model.Result.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap">@backup.CreatedAt.ToLocalTime().ToString("g")</td>
+                        <td class="font-monospace small">@backup.FileName</td>
+                        <td>@BackupDisplayHelper.FormatSize(backup.FileSizeBytes)</td>
+                        <td>@(string.IsNullOrWhiteSpace(backup.CreatedByEmail) ? "—" : backup.CreatedByEmail)</td>
+                        <td>@BackupDisplayHelper.TypeLabel(backup.BackupType)</td>
+                        <td><span class="badge @BackupDisplayHelper.StatusBadge(backup.Status)">@BackupDisplayHelper.StatusLabel(backup.Status)</span></td>
+                        <td class="text-end">
+                            @if (Model.Permissions.CanVerify && backup.Status != PharmacyManagementSystem.Domain.Enums.DatabaseBackupStatus.Verified)
+                            {
+                                <form asp-action="Verify" asp-route-id="@backup.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Verify</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

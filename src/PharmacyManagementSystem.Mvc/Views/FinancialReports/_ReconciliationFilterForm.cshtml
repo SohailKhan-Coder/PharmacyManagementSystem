@@ -1,0 +1,75 @@
+@using PharmacyManagementSystem.Application.Common.Models.Dashboard
+@model PharmacyManagementSystem.Mvc.Models.FinancialReports.ReconciliationFilterViewModel
+@{
+    var options = ViewBag.FilterConfig?.options as PharmacyManagementSystem.Mvc.Models.FinancialReports.ReconciliationFilterOptionsViewModel;
+    var showDateRange = ViewBag.FilterConfig?.showDateRange ?? true;
+    var showSupplier = ViewBag.FilterConfig?.showSupplier ?? false;
+    var showCustomer = ViewBag.FilterConfig?.showCustomer ?? false;
+    var showProfitGroupBy = ViewBag.FilterConfig?.showProfitGroupBy ?? false;
+    var actionName = ViewContext.RouteData.Values["action"]?.ToString();
+}
+
+<form method="get" class="row g-3 align-items-end">
+    @if (showDateRange)
+    {
+        <div class="col-md-3">
+            <label class="form-label">Period</label>
+            <select asp-for="DatePreset" class="form-select">
+                @foreach (DashboardDatePreset preset in Enum.GetValues(typeof(DashboardDatePreset)))
+                {
+                    <option value="@((int)preset)">@preset</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">From</label>
+            <input asp-for="FromDate" type="date" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">To</label>
+            <input asp-for="ToDate" type="date" class="form-control" />
+        </div>
+    }
+    @if (options?.Medicines.Count > 0)
+    {
+        <div class="col-md-3">
+            <label class="form-label">Medicine</label>
+            <select asp-for="MedicineId" asp-items="@(new SelectList(options.Medicines, "Value", "Text"))" class="form-select">
+                <option value="">All medicines</option>
+            </select>
+        </div>
+    }
+    @if (showCustomer && options?.Customers.Count > 0)
+    {
+        <div class="col-md-3">
+            <label class="form-label">Customer</label>
+            <select asp-for="CustomerId" asp-items="@(new SelectList(options.Customers, "Value", "Text"))" class="form-select">
+                <option value="">All Customers</option>
+            </select>
+        </div>
+    }
+    @if (showSupplier && options?.Suppliers.Count > 0)
+    {
+        <div class="col-md-3">
+            <label class="form-label">Supplier</label>
+            <select asp-for="SupplierId" asp-items="@(new SelectList(options.Suppliers, "Value", "Text"))" class="form-select">
+                <option value="">All Suppliers</option>
+            </select>
+        </div>
+    }
+    @if (showProfitGroupBy)
+    {
+        <div class="col-md-2">
+            <label class="form-label">Group By</label>
+            <select asp-for="ProfitGroupBy" class="form-select" asp-items="Html.GetEnumSelectList<PharmacyManagementSystem.Application.Common.Models.Reports.ProfitReportGroupBy>()"></select>
+        </div>
+    }
+    <div class="col-md-2">
+        <label class="form-label">Search</label>
+        <input asp-for="Search" class="form-control" placeholder="Invoice / name" />
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">Apply</button>
+        <button type="button" class="btn btn-outline-secondary no-print" onclick="window.print()"><i class="bi bi-printer"></i></button>
+    </div>
+</form>

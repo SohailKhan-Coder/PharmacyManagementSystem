@@ -1,0 +1,22 @@
+@model PharmacyManagementSystem.Mvc.Models.FinancialReports.ReconciliationPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.SalesReconciliationResultDto>
+@using PharmacyManagementSystem.Mvc.Models.FinancialReports
+@{ ViewData["Title"] = "Sales Reconciliation"; var r = Model.Result; }
+<div class="container-fluid p-3 p-lg-4">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Financial Reports</a>
+    <h1 class="h3 mt-2 mb-4">Sales Reconciliation</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+    <div class="card dashboard-card mb-4"><div class="card-body"><partial name="_ReconciliationFilterForm" model="Model.Filter" /></div></div>
+    @if (r is not null)
+    {
+        <partial name="_ReconciliationStatus" model="r.NetSalesCheck" />
+        <div class="row g-3 mb-4">
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Gross Sales</span><strong>@FinancialFormat.Rs(r.GrossSales)</strong></div></div>
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Returns</span><strong class="text-danger">@FinancialFormat.Rs(r.SalesReturns)</strong></div></div>
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Net Sales</span><strong>@FinancialFormat.Rs(r.NetSales)</strong></div></div>
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">COGS</span><strong>@FinancialFormat.Rs(r.CostOfGoodsSold)</strong></div></div>
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Gross Profit</span><strong class="text-success">@FinancialFormat.Rs(r.GrossProfit)</strong></div></div>
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Margin</span><strong>@r.ProfitMarginPercent.ToString("N1")%</strong></div></div>
+        </div>
+        <p class="text-muted small">Period: @r.Period.FromDate.ToString("d") – @r.Period.ToDate.ToString("d")</p>
+    }
+</div>

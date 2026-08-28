@@ -1,0 +1,68 @@
+@model PharmacyManagementSystem.Mvc.Models.AuditLogs.AuditLogFilterViewModel
+@using PharmacyManagementSystem.Domain.Enums
+
+<form method="get" class="row g-3 align-items-end">
+    <div class="col-lg-3">
+        <label class="form-label">Search</label>
+        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Email, entity, details..." />
+    </div>
+    <div class="col-lg-2">
+        <label class="form-label">User</label>
+        <select name="userId" class="form-select">
+            @foreach (var user in ViewBag.Users as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? [])
+            {
+                if (string.Equals(user.Value, Model.UserId?.ToString(), StringComparison.OrdinalIgnoreCase))
+                {
+                    <option value="@user.Value" selected>@user.Text</option>
+                }
+                else
+                {
+                    <option value="@user.Value">@user.Text</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-lg-2">
+        <label class="form-label">Action</label>
+        <select name="auditAction" class="form-select">
+            <option value="">All actions</option>
+            @foreach (AuditAction action in Enum.GetValues<AuditAction>())
+            {
+                if (Model.Action == action)
+                {
+                    <option value="@action" selected>@PharmacyManagementSystem.Mvc.Models.AuditLogs.AuditLogDisplay.FormatAction(action)</option>
+                }
+                else
+                {
+                    <option value="@action">@PharmacyManagementSystem.Mvc.Models.AuditLogs.AuditLogDisplay.FormatAction(action)</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-lg-2">
+        <label class="form-label">Entity</label>
+        <input type="text" name="entityName" value="@Model.EntityName" class="form-control" placeholder="e.g. User, Medicine" />
+    </div>
+    <div class="col-lg-1">
+        <label class="form-label">From</label>
+        <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-lg-1">
+        <label class="form-label">To</label>
+        <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-lg-1">
+        <label class="form-label">Size</label>
+        <select name="pageSize" class="form-select">
+            @foreach (var size in new[] { 10, 25, 50, 100 })
+            {
+                if (Model.PageSize == size) { <option value="@size" selected>@size</option> }
+                else { <option value="@size">@size</option> }
+            }
+        </select>
+    </div>
+    <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>

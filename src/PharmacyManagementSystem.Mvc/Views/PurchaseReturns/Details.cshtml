@@ -1,0 +1,48 @@
+@model PharmacyManagementSystem.Mvc.Models.PurchaseReturns.PurchaseReturnDetailsViewModel
+@{ ViewData["Title"] = Model.Return.ReturnNumber; var r = Model.Return; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to purchase returns</a>
+        <h1 class="h3 mt-2 mb-1">@r.ReturnNumber</h1>
+        <p class="text-muted mb-0">Purchase @r.PurchaseInvoiceNumber · @r.SupplierName · @r.ReturnDate.ToString("d")</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card dashboard-card">
+                <div class="card-header bg-white"><strong>Returned Items</strong></div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th>Medicine</th><th>Batch</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th><th>Reason</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in r.Items)
+                        {
+                            <tr>
+                                <td>@item.MedicineName</td>
+                                <td>@item.BatchNumber</td>
+                                <td class="text-end">@item.Quantity</td>
+                                <td class="text-end">@item.PurchasePrice.ToString("'Rs' #,##0.00")</td>
+                                <td class="text-end">@item.LineTotal.ToString("'Rs' #,##0.00")</td>
+                                <td class="small">@item.Reason</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card dashboard-card"><div class="card-body">
+                <h2 class="h6 text-uppercase text-muted">Return Summary</h2>
+                <dl class="row mb-0 small">
+                    <dt class="col-6">Total Amount</dt><dd class="col-6 text-end fw-bold">@r.TotalAmount.ToString("'Rs' #,##0.00")</dd>
+                    <dt class="col-6">Purchase Invoice</dt><dd class="col-6 text-end">@r.PurchaseInvoiceNumber</dd>
+                    <dt class="col-6">Supplier</dt><dd class="col-6 text-end">@r.SupplierName</dd>
+                    @if (!string.IsNullOrWhiteSpace(r.Reason)) { <dt class="col-12 mt-2">Overall Reason</dt><dd class="col-12">@r.Reason</dd> }
+                    @if (!string.IsNullOrWhiteSpace(r.Notes)) { <dt class="col-12 mt-2">Notes</dt><dd class="col-12">@r.Notes</dd> }
+                </dl>
+            </div></div>
+        </div>
+    </div>
+</div>

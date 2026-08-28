@@ -1,0 +1,19 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": ""
+  },
+  "Jwt": {
+    "Secret": "PharmaCare_SuperSecretKey_2026_ChangeThisToYourOwnLongRandomKey!",
+    "Issuer": "PharmacyManagementSystem",
+    "Audience": "PharmacyManagementSystemClients",
+    "AccessTokenExpirationMinutes": 60
+  },
+  "Cors": {
+    "AllowedOrigins": [ "http://localhost:5272", "https://localhost:7077" ]
+  },
+  "Seed": {
+    "Enabled": true,
+    "SuperAdminEmail": "superadmin@pharmacy.local",
+    "SuperAdminPassword": "REPLACE_WITH_A_STRONG_DEV_PASSWORD"
+  }
+}

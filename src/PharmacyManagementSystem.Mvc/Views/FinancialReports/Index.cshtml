@@ -1,0 +1,33 @@
+@{ ViewData["Title"] = "Financial Reconciliation"; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <h1 class="h3 mb-4">Financial Reconciliation & Reports</h1>
+    <div class="row g-3">
+        @{
+            var cards = new (string Title, string Desc, string Action, string Icon)[]
+            {
+                ("Sales Reconciliation", "Gross sales, returns, COGS, and gross profit.", "SalesReconciliation", "bi-receipt"),
+                ("Payment Reconciliation", "Cash, card, bank, credit sales, and receivables.", "PaymentReconciliation", "bi-credit-card-2-front"),
+                ("Customer Reconciliation", "Credit sales vs ledger outstanding.", "CustomerReconciliation", "bi-people"),
+                ("Supplier Reconciliation", "Credit purchases vs ledger payable.", "SupplierReconciliation", "bi-truck"),
+                ("Inventory Value", "Batch-based cost and retail value.", "InventoryValue", "bi-box-seam"),
+                ("Profit Analysis", "Daily, monthly, and yearly profit trends.", "ProfitAnalysis", "bi-graph-up-arrow"),
+                ("Top Medicines", "Top selling, revenue, and profit medicines.", "TopMedicines", "bi-capsule"),
+                ("Daily Cash Summary", "Expected vs actual closing cash.", "CashSummary", "bi-cash-stack")
+            };
+        }
+        @foreach (var card in cards)
+        {
+            <div class="col-md-6 col-xl-3">
+                <a asp-action="@card.Action" class="text-decoration-none">
+                    <div class="card dashboard-card h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center gap-2 mb-2 text-primary"><i class="bi @card.Icon fs-4"></i><strong>@card.Title</strong></div>
+                            <p class="text-muted small mb-0">@card.Desc</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+</div>

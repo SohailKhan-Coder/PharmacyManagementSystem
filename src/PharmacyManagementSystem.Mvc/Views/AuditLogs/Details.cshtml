@@ -1,0 +1,55 @@
+@model PharmacyManagementSystem.Mvc.Models.AuditLogs.AuditLogDetailsViewModel
+@using PharmacyManagementSystem.Mvc.Models.AuditLogs
+@{ ViewData["Title"] = "Audit Log Details"; var item = Model.Item; var hasItem = item is not null && item.Id != Guid.Empty; }
+
+<div class="container-fluid p-3 p-lg-4">
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>@Model.ErrorMessage</div>
+    }
+    else if (hasItem)
+    {
+        <div class="mb-4">
+            <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to audit logs</a>
+            <h1 class="h3 mt-2 mb-1">Audit Log Details</h1>
+            <span class="badge @AuditLogDisplay.ActionBadgeClass(item!.Action)">@AuditLogDisplay.FormatAction(item.Action)</span>
+        </div>
+
+        <div class="card dashboard-card"><div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Date/Time</dt>
+                <dd class="col-sm-9">@item.CreatedAt.ToLocalTime().ToString("F")</dd>
+
+                <dt class="col-sm-3">User</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(item.UserEmail) ? "—" : item.UserEmail)</dd>
+
+                <dt class="col-sm-3">User ID</dt>
+                <dd class="col-sm-9 font-monospace">@(item.UserId?.ToString() ?? "—")</dd>
+
+                <dt class="col-sm-3">Action</dt>
+                <dd class="col-sm-9">@AuditLogDisplay.FormatAction(item.Action)</dd>
+
+                <dt class="col-sm-3">Entity</dt>
+                <dd class="col-sm-9">@item.EntityName</dd>
+
+                <dt class="col-sm-3">Entity ID</dt>
+                <dd class="col-sm-9 font-monospace">@(item.EntityId?.ToString() ?? "—")</dd>
+
+                <dt class="col-sm-3">IP Address</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(item.IpAddress) ? "—" : item.IpAddress)</dd>
+
+                <dt class="col-sm-3">Details</dt>
+                <dd class="col-sm-9">
+                    @if (string.IsNullOrWhiteSpace(item.Details))
+                    {
+                        <span class="text-muted">—</span>
+                    }
+                    else
+                    {
+                        <div class="bg-light rounded p-3 small mb-0">@item.Details</div>
+                    }
+                </dd>
+            </dl>
+        </div></div>
+    }
+</div>

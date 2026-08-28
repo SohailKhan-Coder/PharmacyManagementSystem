@@ -1,0 +1,56 @@
+@model PharmacyManagementSystem.Mvc.Models.PaginationViewModel
+
+@if (Model.TotalPages > 1)
+{
+    <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+        <div class="text-muted small">
+            Showing page @Model.Page of @Model.TotalPages (@Model.TotalCount total records)
+        </div>
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : string.Empty)">
+                    <a class="page-link" href="@BuildUrl(Model.Page - 1)">Previous</a>
+                </li>
+
+                @{
+                    var start = Math.Max(1, Model.Page - 2);
+                    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+                }
+
+                @for (var pageNumber = start; pageNumber <= end; pageNumber++)
+                {
+                    <li class="page-item @(pageNumber == Model.Page ? "active" : string.Empty)">
+                        <a class="page-link" href="@BuildUrl(pageNumber)">@pageNumber</a>
+                    </li>
+                }
+
+                <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : string.Empty)">
+                    <a class="page-link" href="@BuildUrl(Model.Page + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}
+
+@functions {
+    private string BuildUrl(int page)
+    {
+        if (page < 1)
+        {
+            page = 1;
+        }
+
+        if (page > Model.TotalPages)
+        {
+            page = Model.TotalPages;
+        }
+
+        var routeValues = new Dictionary<string, string?>(Model.RouteValues)
+        {
+            ["page"] = page.ToString()
+        };
+
+        var url = Url.Action(Model.Action, Model.Controller, routeValues);
+        return url ?? "#";
+    }
+}

@@ -1,0 +1,179 @@
+@model PharmacyManagementSystem.Mvc.Models.PurchaseReturns.CreatePurchaseReturnViewModel
+@{ ViewData["Title"] = Model.SelectedPurchase is null ? "New Purchase Return" : $"Return for {Model.SelectedPurchase.InvoiceNumber}"; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to purchase returns</a>
+        <h1 class="h3 mt-2">@ViewData["Title"]</h1>
+    </div>
+
+    @if (Model.SelectedPurchase is null)
+    {
+        <div class="card dashboard-card mb-4"><div class="card-body">
+            <h2 class="h6 mb-3">Select Original Purchase</h2>
+            <form method="get" class="row g-3 align-items-end mb-4">
+                <div class="col-lg-8">
+                    <label class="form-label">Search by invoice or supplier</label>
+                    <input type="text" name="purchaseSearch" value="@Model.PurchaseSearch" class="form-control" placeholder="Purchase invoice or supplier name..." />
+                </div>
+                <div class="col-lg-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search me-1"></i>Search</button>
+                    <a asp-action="Create" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Invoice</th><th>Supplier</th><th>Date</th><th class="text-end">Total</th><th></th></tr></thead>
+                    <tbody>
+                    @if (Model.PurchaseCandidates.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">No purchases found. Try a different search.</td></tr>
+                    }
+                    else foreach (var purchase in Model.PurchaseCandidates)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@purchase.InvoiceNumber</td>
+                            <td>@purchase.SupplierName</td>
+                            <td>@purchase.PurchaseDate.ToString("d")</td>
+                            <td class="text-end">@purchase.TotalAmount.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end"><a asp-action="Create" asp-route-purchaseId="@purchase.Id" class="btn btn-sm btn-primary">Select</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div></div>
+    }
+    else
+    {
+        <form asp-action="Create" method="post" id="returnForm" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="PurchaseId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="card dashboard-card mb-4"><div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label text-muted small">Original Purchase</label><div class="fw-semibold">@Model.SelectedPurchase.InvoiceNumber</div></div>
+                    <div class="col-md-4"><label class="form-label text-muted small">Supplier</label><div>@Model.SelectedPurchase.SupplierName</div></div>
+                    <div class="col-md-4"><label class="form-label text-muted small">Purchase Total</label><div>@Model.SelectedPurchase.TotalAmount.ToString("'Rs' #,##0.00")</div></div>
+                </div>
+            </div></div>
+
+            <div class="card dashboard-card mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <strong>Purchased Items / Batches</strong>
+                    <span class="badge text-bg-light">Select items to return to supplier</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th style="width:40px"></th><th>Medicine</th><th>Batch</th><th class="text-end">Purchased</th><th class="text-end">Returned</th><th class="text-end">Stock</th><th class="text-end">Max</th><th class="text-end">Price</th><th style="width:100px">Return Qty</th><th>Reason</th></tr>
+                        </thead>
+                        <tbody>
+                        @for (var i = 0; i < Model.Lines.Count; i++)
+                        {
+                            var line = Model.Lines[i];
+                            var disabled = line.MaxReturnable <= 0;
+                            <tr class="@(disabled ? "table-secondary" : string.Empty)">
+                                <td>
+                                    @if (!disabled)
+                                    {
+                                        <input type="checkbox" class="form-check-input return-select" name="Lines[@i].Selected" value="true" data-index="@i" data-price="@line.PurchasePrice" />
+                                    }
+                                </td>
+                                <td>@line.MedicineName<input type="hidden" name="Lines[@i].PurchaseItemId" value="@line.PurchaseItemId" /></td>
+                                <td class="small">@line.BatchNumber</td>
+                                <td class="text-end">@line.PurchasedQuantity</td>
+                                <td class="text-end">@line.AlreadyReturned</td>
+                                <td class="text-end">@line.AvailableStock</td>
+                                <td class="text-end fw-semibold">@line.MaxReturnable</td>
+                                <td class="text-end">@line.PurchasePrice.ToString("'Rs' #,##0.00")</td>
+                                <td>
+                                    @if (!disabled)
+                                    {
+                                        <input type="number" class="form-control form-control-sm return-qty" name="Lines[@i].ReturnQuantity" min="1" max="@line.MaxReturnable" data-index="@i" data-price="@line.PurchasePrice" />
+                                    }
+                                    else { <span class="text-muted small">Not returnable</span> }
+                                </td>
+                                <td>
+                                    @if (!disabled)
+                                    {
+                                        <select class="form-select form-select-sm" name="Lines[@i].ReturnReason">
+                                            @foreach (var option in PharmacyManagementSystem.Mvc.Models.Returns.ReturnReasonDisplay.SelectListItems())
+                                            {
+                                                <option value="@option.Value" selected="@(option.Value == ((int)line.ReturnReason).ToString())">@option.Text</option>
+                                            }
+                                        </select>
+                                        <input type="text" class="form-control form-control-sm mt-1" name="Lines[@i].ItemNotes" maxlength="500" placeholder="Notes (required for Other)" />
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="card dashboard-card"><div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="ReturnNumber" class="form-label"></label>
+                                <input asp-for="ReturnNumber" class="form-control" />
+                                <span asp-validation-for="ReturnNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="ReturnDate" class="form-label"></label>
+                                <input asp-for="ReturnDate" class="form-control" type="date" value="@Model.ReturnDate.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Reason" class="form-label"></label>
+                                <input asp-for="Reason" class="form-control" />
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Notes" class="form-label"></label>
+                                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div></div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card dashboard-card border-primary"><div class="card-body">
+                        <h2 class="h6 text-uppercase text-muted">Estimated Total</h2>
+                        <div class="display-6 mb-3" id="returnTotal">@Model.EstimatedTotal.ToString("'Rs' #,##0.00")</div>
+                        <p class="small text-muted mb-3">Final amount is calculated by the API. Inventory is updated via API transactions.</p>
+                        <button type="submit" class="btn btn-primary w-100" onclick="return confirm('Submit this purchase return? Batch stock will be reduced on the server.');"><i class="bi bi-check-lg me-1"></i>Submit Return</button>
+                        <a asp-action="Create" class="btn btn-outline-secondary w-100 mt-2">Change Purchase</a>
+                    </div></div>
+                </div>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (Model.SelectedPurchase is not null)
+    {
+        <script>
+            (function () {
+                function updateTotal() {
+                    var total = 0;
+                    document.querySelectorAll('.return-select:checked').forEach(function (cb) {
+                        var idx = cb.dataset.index;
+                        var qtyInput = document.querySelector('.return-qty[data-index="' + idx + '"]');
+                        var qty = parseInt(qtyInput?.value || '0', 10);
+                        var price = parseFloat(cb.dataset.price || '0');
+                        if (qty > 0) total += qty * price;
+                    });
+                    document.getElementById('returnTotal').textContent = 'Rs ' + total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                document.querySelectorAll('.return-select, .return-qty').forEach(function (el) {
+                    el.addEventListener('input', updateTotal);
+                    el.addEventListener('change', updateTotal);
+                });
+            })();
+        </script>
+    }
+}

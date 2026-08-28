@@ -1,0 +1,6 @@
+{
+  "PharmacyManagementSystem.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\hp\\PharmacyManagementSystem\\src\\PharmacyManagementSystem.Api",
+  "PharmacyManagementSystem.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\hp\\PharmacyManagementSystem\\src\\PharmacyManagementSystem.Application",
+  "PharmacyManagementSystem.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\hp\\PharmacyManagementSystem\\src\\PharmacyManagementSystem.Domain",
+  "PharmacyManagementSystem.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\hp\\PharmacyManagementSystem\\src\\PharmacyManagementSystem.Infrastructure"
+}

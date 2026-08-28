@@ -1,0 +1,24 @@
+@model PharmacyManagementSystem.Mvc.Models.MasterData.MasterDataDetailsViewModel<PharmacyManagementSystem.Application.Common.Models.Companies.CompanyDto>
+@{ ViewData["Title"] = Model.Item.Name; var item = Model.Item; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to companies</a>
+            <h1 class="h3 mt-2 mb-1">@item.Name</h1>
+            <partial name="_StatusBadge" model="item.IsActive" />
+        </div>
+        @{ ViewData["EntityId"] = item.Id; ViewData["CanManage"] = Model.CanManage; ViewData["CanDelete"] = Model.CanDelete; ViewData["IsActive"] = item.IsActive; ViewData["EntityName"] = "company"; }
+        <partial name="_EntityActions" />
+    </div>
+    <div class="card dashboard-card"><div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Contact Person</dt><dd class="col-sm-9">@(item.ContactPerson ?? "—")</dd>
+            <dt class="col-sm-3">Phone</dt><dd class="col-sm-9">@(item.Phone ?? "—")</dd>
+            <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@(item.Email ?? "—")</dd>
+            <dt class="col-sm-3">Address</dt><dd class="col-sm-9">@(item.Address ?? "—")</dd>
+            <dt class="col-sm-3">Created</dt><dd class="col-sm-9">@item.CreatedAt.ToString("g")</dd>
+            <dt class="col-sm-3">Updated</dt><dd class="col-sm-9">@(item.UpdatedAt?.ToString("g") ?? "—")</dd>
+        </dl>
+    </div></div>
+</div>

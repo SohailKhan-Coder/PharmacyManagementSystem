@@ -1,0 +1,39 @@
+@model IReadOnlyList<PharmacyManagementSystem.Mvc.ViewComponents.NavItem>
+@{
+    var currentController = ViewBag.CurrentController as string;
+}
+
+<ul class="nav nav-pills flex-column gap-1">
+@foreach (var item in Model)
+{
+    if (item.IsDivider)
+    {
+        @if (!string.IsNullOrWhiteSpace(item.Section))
+        {
+            <li class="sidebar-section mt-3 mb-1 px-2 text-uppercase small text-muted">@item.Section</li>
+        }
+        continue;
+    }
+
+    var isActive = item.IsEnabled &&
+                   string.Equals(item.Controller, currentController, StringComparison.OrdinalIgnoreCase);
+
+    <li class="nav-item">
+        @if (item.IsEnabled && !string.IsNullOrWhiteSpace(item.Controller))
+        {
+            <a class="nav-link @(isActive ? "active" : string.Empty)"
+               asp-controller="@item.Controller"
+               asp-action="@item.Action">
+                <i class="bi @item.Icon me-2"></i>@item.Title
+            </a>
+        }
+        else
+        {
+            <span class="nav-link disabled text-muted" title="Coming in the next module">
+                <i class="bi @item.Icon me-2"></i>@item.Title
+                <span class="badge rounded-pill text-bg-light ms-auto small">Soon</span>
+            </span>
+        }
+    </li>
+}
+</ul>

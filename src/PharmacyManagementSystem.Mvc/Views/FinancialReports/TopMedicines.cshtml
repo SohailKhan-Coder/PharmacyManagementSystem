@@ -1,0 +1,35 @@
+@model PharmacyManagementSystem.Mvc.Models.FinancialReports.ReconciliationPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.TopMedicinesReportResultDto>
+@using PharmacyManagementSystem.Mvc.Models.FinancialReports
+@{ ViewData["Title"] = "Top Medicines"; var r = Model.Result; }
+<div class="container-fluid p-3 p-lg-4">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Financial Reports</a>
+    <h1 class="h3 mt-2 mb-4">Top Medicines</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+    <div class="card dashboard-card mb-4"><div class="card-body"><partial name="_ReconciliationFilterForm" model="Model.Filter" /></div></div>
+    @if (r is not null)
+    {
+        @foreach (var group in new[] { ("Top Selling", r.TopSelling), ("Top Revenue", r.TopRevenue), ("Top Profit", r.TopProfit) })
+        {
+            <h2 class="h5 mt-4">@group.Item1</h2>
+            <div class="card dashboard-card mb-3">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light"><tr><th>Medicine</th><th class="text-end">Qty Sold</th><th class="text-end">Revenue</th><th class="text-end">COGS</th><th class="text-end">Profit</th></tr></thead>
+                        <tbody>
+                        @foreach (var line in group.Item2)
+                        {
+                            <tr>
+                                <td>@line.MedicineName<br /><span class="small text-muted">@line.Barcode</span></td>
+                                <td class="text-end">@line.QuantitySold</td>
+                                <td class="text-end">@FinancialFormat.Rs(line.Revenue)</td>
+                                <td class="text-end">@FinancialFormat.Rs(line.CostOfGoodsSold)</td>
+                                <td class="text-end fw-semibold">@FinancialFormat.Rs(line.Profit)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</div>

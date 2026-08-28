@@ -1,0 +1,165 @@
+@model PharmacyManagementSystem.Mvc.Models.Medicines.MedicineDetailsViewModel
+@{
+    ViewData["Title"] = Model.Medicine.Name;
+    var medicine = Model.Medicine;
+}
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to medicines</a>
+            <h1 class="h3 mt-2 mb-1">@medicine.Name</h1>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <code>@medicine.Barcode</code>
+                @if (medicine.IsActive)
+                {
+                    <span class="badge text-bg-success">Active</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary">Inactive</span>
+                }
+                @if (medicine.IsLowStock)
+                {
+                    <span class="badge text-bg-warning">Low Stock</span>
+                }
+            </div>
+        </div>
+
+        @if (Model.CanManage)
+        {
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="Edit" asp-route-id="@medicine.Id" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </a>
+                <form asp-action="ToggleActive" asp-route-id="@medicine.Id" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-toggle-@(medicine.IsActive ? "off" : "on") me-1"></i>
+                        @(medicine.IsActive ? "Deactivate" : "Activate")
+                    </button>
+                </form>
+                <form asp-action="Delete" asp-route-id="@medicine.Id" method="post" class="d-inline"
+                      onsubmit="return confirm('Delete this medicine? This is a soft delete.');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-1"></i>Delete
+                    </button>
+                </form>
+            </div>
+        }
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="mini-stat-card">
+                <span class="text-muted small">Current Stock</span>
+                <strong>@medicine.TotalRemainingQuantity</strong>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="mini-stat-card">
+                <span class="text-muted small">Reorder Level</span>
+                <strong>@medicine.ReorderLevel</strong>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="mini-stat-card">
+                <span class="text-muted small">Category</span>
+                <strong>@medicine.CategoryName</strong>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="mini-stat-card">
+                <span class="text-muted small">Company</span>
+                <strong>@medicine.CompanyName</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card dashboard-card h-100">
+                <div class="card-header bg-white">
+                    <h2 class="h6 mb-0">Medicine Information</h2>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Generic Name</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(medicine.GenericName) ? "—" : medicine.GenericName)</dd>
+                        <dt class="col-sm-4">Brand Name</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(medicine.BrandName) ? "—" : medicine.BrandName)</dd>
+                        <dt class="col-sm-4">Strength</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(medicine.Strength) ? "—" : medicine.Strength)</dd>
+                        <dt class="col-sm-4">Dosage Form</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(medicine.DosageForm) ? "—" : medicine.DosageForm)</dd>
+                        <dt class="col-sm-4">Unit</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(medicine.Unit) ? "—" : medicine.Unit)</dd>
+                        <dt class="col-sm-4">Description</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(medicine.Description) ? "—" : medicine.Description)</dd>
+                        <dt class="col-sm-4">Created</dt>
+                        <dd class="col-sm-8">@medicine.CreatedAt.ToString("g")</dd>
+                        <dt class="col-sm-4">Updated</dt>
+                        <dd class="col-sm-8">@(medicine.UpdatedAt?.ToString("g") ?? "—")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card dashboard-card h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h2 class="h6 mb-0">Batches (@medicine.Batches.Count)</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Batch</th>
+                                <th>Expiry</th>
+                                <th class="text-end">Remaining</th>
+                                <th class="text-end">Sale Price</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @if (medicine.Batches.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-muted text-center py-4">No batches recorded.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var batch in medicine.Batches.OrderBy(batch => batch.ExpiryDate))
+                            {
+                                <tr class="@(batch.IsExpired ? "table-danger" : string.Empty)">
+                                    <td>@batch.BatchNumber</td>
+                                    <td>@batch.ExpiryDate.ToString("d")</td>
+                                    <td class="text-end">@batch.RemainingQuantity / @batch.Quantity</td>
+                                    <td class="text-end">@batch.SalePrice.ToString("'Rs' #,##0.00")</td>
+                                    <td>
+                                        @if (!batch.IsActive)
+                                        {
+                                            <span class="badge text-bg-secondary">Inactive</span>
+                                        }
+                                        else if (batch.IsExpired)
+                                        {
+                                            <span class="badge text-bg-danger">Expired</span>
+                                        }
+                                        else if (batch.CanBeSold)
+                                        {
+                                            <span class="badge text-bg-success">Available</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-warning">Unavailable</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

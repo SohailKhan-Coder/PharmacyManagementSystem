@@ -1,0 +1,36 @@
+@model PharmacyManagementSystem.Mvc.Models.FinancialReports.ReconciliationPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.CustomerReconciliationResultDto>
+@using PharmacyManagementSystem.Mvc.Models.FinancialReports
+@{ ViewData["Title"] = "Customer Reconciliation"; var r = Model.Result; }
+<div class="container-fluid p-3 p-lg-4">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Financial Reports</a>
+    <h1 class="h3 mt-2 mb-4">Customer Reconciliation</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+    <div class="card dashboard-card mb-4"><div class="card-body"><partial name="_ReconciliationFilterForm" model="Model.Filter" /></div></div>
+    @if (r is not null)
+    {
+        <partial name="_ReconciliationStatus" model="r.OutstandingCheck" />
+        <div class="card dashboard-card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light"><tr><th>Customer</th><th class="text-end">Credit Sales</th><th class="text-end">Payments</th><th class="text-end">Returns</th><th class="text-end">Calculated</th><th class="text-end">Ledger</th><th class="text-end">Diff</th><th>Status</th></tr></thead>
+                    <tbody>
+                    @if (r.Lines.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">No customer ledger activity found.</td></tr> }
+                    @foreach (var line in r.Lines)
+                    {
+                        <tr>
+                            <td>@line.CustomerName</td>
+                            <td class="text-end">@FinancialFormat.Rs(line.CreditSales)</td>
+                            <td class="text-end">@FinancialFormat.Rs(line.CustomerPayments)</td>
+                            <td class="text-end">@FinancialFormat.Rs(line.SalesReturns)</td>
+                            <td class="text-end">@FinancialFormat.Rs(line.CalculatedOutstanding)</td>
+                            <td class="text-end">@FinancialFormat.Rs(line.LedgerOutstanding)</td>
+                            <td class="text-end">@FinancialFormat.Rs(line.Difference)</td>
+                            <td class="@ReconciliationDisplay.StatusClass(line.Status)">@ReconciliationDisplay.StatusLabel(line.Status)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

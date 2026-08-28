@@ -1,0 +1,54 @@
+@model PharmacyManagementSystem.Mvc.Models.Reports.ReportPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.ProfitReportResultDto>
+@{ ViewData["Title"] = "Profit Report"; var r = Model.Result; var routeValues = Model.Filter.ToRouteValues(); }
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>All Reports</a>
+        <h1 class="h3 mt-2">Profit Report</h1>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger"><i class="bi bi-exclamation-circle me-2"></i>@Model.ErrorMessage</div>
+    }
+
+    <div class="card dashboard-card mb-4"><div class="card-body">
+        <partial name="_ReportFilterForm" model="ViewBag.FilterForm" />
+    </div></div>
+
+    @if (Model.Result is not null)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-2"><div class="mini-stat-card"><span class="text-muted small">Revenue</span><strong class="text-success">@r.TotalRevenue.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-2"><div class="mini-stat-card"><span class="text-muted small">COGS</span><strong class="text-danger">@r.TotalCostOfGoodsSold.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-2"><div class="mini-stat-card"><span class="text-muted small">Gross Profit</span><strong>@r.TotalGrossProfit.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-2"><div class="mini-stat-card"><span class="text-muted small">Returns</span><strong>@r.TotalSalesReturnImpact.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-2"><div class="mini-stat-card"><span class="text-muted small">Net Profit</span><strong>@r.TotalNetProfit.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-2"><div class="mini-stat-card"><span class="text-muted small">Margin</span><strong>@r.ProfitMarginPercent.ToString("N1")%</strong></div></div>
+        </div>
+
+        <div class="card dashboard-card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Date</th><th class="text-end">Revenue</th><th class="text-end">COGS</th><th class="text-end">Gross Profit</th><th class="text-end">Returns</th><th class="text-end">Net Profit</th></tr></thead>
+                    <tbody>
+                    @if (r.Lines.Items.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-5">No profit data for the selected filteRs</td></tr> }
+                    else foreach (var row in r.Lines.Items)
+                    {
+                        <tr>
+                            <td>@row.PeriodDate.ToString("d")</td>
+                            <td class="text-end">@row.Revenue.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end">@row.CostOfGoodsSold.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end">@row.GrossProfit.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end">@row.SalesReturnImpact.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end fw-semibold">@row.NetProfit.ToString("'Rs' #,##0.00")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        var pagination = new PharmacyManagementSystem.Mvc.Models.PaginationViewModel { Page = r.Lines.Page, TotalPages = r.Lines.TotalPages, TotalCount = r.Lines.TotalCount, Controller = "Reports", Action = "Profit", RouteValues = routeValues };
+        <partial name="_Pagination" model="pagination" />
+    }
+</div>

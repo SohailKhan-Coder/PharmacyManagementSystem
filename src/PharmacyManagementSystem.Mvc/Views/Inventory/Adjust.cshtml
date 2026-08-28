@@ -1,0 +1,44 @@
+@model PharmacyManagementSystem.Mvc.Models.Inventory.StockAdjustmentFormViewModel
+@{ ViewData["Title"] = "Adjust Stock"; }
+
+<div class="container-fluid p-3 p-lg-4">
+    <partial name="_PageHeader" model='new PageHeaderViewModel {
+        Title = "Adjust Stock",
+        Subtitle = Model.MedicineName,
+        Breadcrumbs = new[] {
+            new BreadcrumbItem { Text = "Inventory", Url = Url.Action("Index") },
+            new BreadcrumbItem { Text = Model.MedicineName, Url = Url.Action("Details", new { id = Model.MedicineId }) },
+            new BreadcrumbItem { Text = "Adjust", IsActive = true }
+        }
+    }' />
+
+    <div class="card dashboard-card"><div class="card-body p-4">
+        <form asp-action="Adjust" asp-route-id="@Model.MedicineId" method="post" novalidate data-confirm="Apply this stock adjustment?" data-loading="true">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="MedicineBatchId" class="form-label"></label>
+                    <select asp-for="MedicineBatchId" asp-items="Model.Batches" class="form-select"><option value="">Select batch...</option></select>
+                    <span asp-validation-for="MedicineBatchId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="QuantityChange" class="form-label"></label>
+                    <input asp-for="QuantityChange" class="form-control" />
+                    <div class="form-text">Use negative values to reduce stock.</div>
+                    <span asp-validation-for="QuantityChange" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Reason" class="form-label"></label>
+                    <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Reason" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Apply Adjustment</button>
+                <a asp-action="Details" asp-route-id="@Model.MedicineId" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div></div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,50 @@
+@model PharmacyManagementSystem.Mvc.Models.Reports.ReportPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.ExpiryReportResultDto>
+@{ ViewData["Title"] = "Expiry Report"; var r = Model.Result; var routeValues = Model.Filter.ToRouteValues(); }
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>All Reports</a>
+        <h1 class="h3 mt-2">Expiry Report</h1>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger"><i class="bi bi-exclamation-circle me-2"></i>@Model.ErrorMessage</div>
+    }
+
+    <div class="card dashboard-card mb-4"><div class="card-body">
+        <partial name="_ReportFilterForm" model="ViewBag.FilterForm" />
+    </div></div>
+
+    @if (Model.Result is not null)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6"><div class="mini-stat-card"><span class="text-muted small">Expiring Batches</span><strong class="text-warning">@r.TotalExpiringBatches</strong></div></div>
+            <div class="col-sm-6"><div class="mini-stat-card"><span class="text-muted small">Expired Batches</span><strong class="text-danger">@r.TotalExpiredBatches</strong></div></div>
+        </div>
+
+        <div class="card dashboard-card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Status</th><th class="text-end">Remaining</th><th class="text-end">Days</th></tr></thead>
+                    <tbody>
+                    @if (r.Batches.Items.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-5">No batches match the selected filteRs</td></tr> }
+                    else foreach (var row in r.Batches.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@row.MedicineName</td>
+                            <td>@row.BatchNumber</td>
+                            <td>@row.ExpiryDate.ToString("d")</td>
+                            <td>@if (row.IsExpired) { <span class="badge text-bg-secondary">Expired</span> } else { <span class="badge text-bg-warning">Expiring</span> }</td>
+                            <td class="text-end">@row.RemainingQuantity</td>
+                            <td class="text-end">@row.DaysUntilExpiry</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        var pagination = new PharmacyManagementSystem.Mvc.Models.PaginationViewModel { Page = r.Batches.Page, TotalPages = r.Batches.TotalPages, TotalCount = r.Batches.TotalCount, Controller = "Reports", Action = "Expiry", RouteValues = routeValues };
+        <partial name="_Pagination" model="pagination" />
+    }
+</div>

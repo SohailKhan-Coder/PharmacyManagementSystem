@@ -1,0 +1,55 @@
+@model PharmacyManagementSystem.Mvc.Models.Reports.ReportPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.SalesReportResultDto>
+@using PharmacyManagementSystem.Domain.Enums
+@{ ViewData["Title"] = "Sales Report"; var r = Model.Result; var routeValues = Model.Filter.ToRouteValues(); }
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>All Reports</a>
+        <h1 class="h3 mt-2">Sales Report</h1>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger"><i class="bi bi-exclamation-circle me-2"></i>@Model.ErrorMessage</div>
+    }
+
+    <div class="card dashboard-card mb-4"><div class="card-body">
+        <partial name="_ReportFilterForm" model="ViewBag.FilterForm" />
+    </div></div>
+
+    @if (Model.Result is not null)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3"><div class="mini-stat-card"><span class="text-muted small">Total Revenue</span><strong class="text-success">@r.TotalRevenue.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="mini-stat-card"><span class="text-muted small">Discounts</span><strong>@r.TotalDiscount.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="mini-stat-card"><span class="text-muted small">Tax</span><strong>@r.TotalTax.ToString("'Rs' #,##0.00")</strong></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="mini-stat-card"><span class="text-muted small">Transactions</span><strong>@r.TotalTransactions</strong></div></div>
+        </div>
+
+        <div class="card dashboard-card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Payment</th><th class="text-end">Subtotal</th><th class="text-end">Discount</th><th class="text-end">Tax</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                    @if (r.Sales.Items.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-5">No sales match the selected filteRs</td></tr> }
+                    else foreach (var row in r.Sales.Items)
+                    {
+                        <tr>
+                            <td><a asp-controller="Sales" asp-action="Details" asp-route-id="@row.SaleId" class="text-decoration-none fw-semibold">@row.InvoiceNumber</a></td>
+                            <td>@row.CustomerName</td>
+                            <td>@row.SaleDate.ToLocalTime().ToString("g")</td>
+                            <td>@row.PaymentMethod</td>
+                            <td class="text-end">@row.SubTotal.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end">@row.Discount.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end">@row.Tax.ToString("'Rs' #,##0.00")</td>
+                            <td class="text-end fw-semibold">@row.TotalAmount.ToString("'Rs' #,##0.00")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        var pagination = new PharmacyManagementSystem.Mvc.Models.PaginationViewModel { Page = r.Sales.Page, TotalPages = r.Sales.TotalPages, TotalCount = r.Sales.TotalCount, Controller = "Reports", Action = "Sales", RouteValues = routeValues };
+        <partial name="_Pagination" model="pagination" />
+    }
+</div>

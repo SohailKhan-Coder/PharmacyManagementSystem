@@ -1,0 +1,20 @@
+@model PharmacyManagementSystem.Mvc.Models.FinancialReports.ReconciliationPageViewModel<PharmacyManagementSystem.Application.Common.Models.Reports.InventoryValueReportResultDto>
+@using PharmacyManagementSystem.Mvc.Models.FinancialReports
+@{ ViewData["Title"] = "Inventory Value"; var r = Model.Result; }
+<div class="container-fluid p-3 p-lg-4">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Financial Reports</a>
+    <h1 class="h3 mt-2 mb-4">Inventory Value</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+    <div class="card dashboard-card mb-4"><div class="card-body"><partial name="_ReconciliationFilterForm" model="Model.Filter" /></div></div>
+    @if (r is not null)
+    {
+        <partial name="_ReconciliationStatus" model="r.BatchQuantityCheck" />
+        <div class="row g-3">
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Total Units</span><strong>@r.TotalUnits</strong></div></div>
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Sellable Units</span><strong>@r.SellableUnits</strong></div></div>
+            <div class="col-md-2"><div class="mini-stat-card"><span class="text-muted small">Expired Units</span><strong>@r.ExpiredUnits</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Cost Value</span><strong>@FinancialFormat.Rs(r.InventoryCostValue)</strong></div></div>
+            <div class="col-md-3"><div class="mini-stat-card"><span class="text-muted small">Potential Sales Value</span><strong>@FinancialFormat.Rs(r.PotentialSalesValue)</strong></div></div>
+        </div>
+    }
+</div>

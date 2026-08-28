@@ -1,0 +1,44 @@
+@model PharmacyManagementSystem.Mvc.Models.Ledger.CustomerStatementViewModel
+@{
+    ViewData["Title"] = $"Customer Statement — {Model.Customer.Name}";
+    var s = Model.Statement;
+    var routeValues = new Dictionary<string, string?> { ["search"] = Model.Search, ["dateFrom"] = Model.DateFrom?.ToString("yyyy-MM-dd"), ["dateTo"] = Model.DateTo?.ToString("yyyy-MM-dd"), ["pageSize"] = Model.PageSize.ToString(), ["id"] = Model.Customer.Id.ToString() };
+}
+
+<div class="container-fluid p-3 p-lg-4 statement-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Customer Statement</h1>
+            <p class="text-muted mb-0">@Model.Customer.Name · @(Model.DateFrom.HasValue || Model.DateTo.HasValue ? $"{Model.DateFrom:dd MMM yyyy} — {Model.DateTo:dd MMM yyyy}" : "All dates")</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+            <a asp-action="Ledger" asp-route-id="@Model.Customer.Id" class="btn btn-outline-primary btn-sm">Ledger</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-2"><div class="card dashboard-card p-3"><div class="small text-muted">Opening</div><div class="fw-semibold">@s.OpeningBalance.ToString("N2")</div></div></div>
+        <div class="col-md-2"><div class="card dashboard-card p-3"><div class="small text-muted">Sales</div><div class="fw-semibold">@s.TotalSalesOrPurchases.ToString("N2")</div></div></div>
+        <div class="col-md-2"><div class="card dashboard-card p-3"><div class="small text-muted">Payments</div><div class="fw-semibold">@s.TotalPayments.ToString("N2")</div></div></div>
+        <div class="col-md-2"><div class="card dashboard-card p-3"><div class="small text-muted">Returns</div><div class="fw-semibold">@s.TotalReturns.ToString("N2")</div></div></div>
+        <div class="col-md-2"><div class="card dashboard-card p-3"><div class="small text-muted">Adjustments</div><div class="fw-semibold">@s.TotalAdjustments.ToString("N2")</div></div></div>
+        <div class="col-md-2"><div class="card dashboard-card p-3 border-primary"><div class="small text-muted">Closing</div><div class="fw-bold text-primary">@s.ClosingBalance.ToString("N2")</div></div></div>
+    </div>
+
+    <div class="card dashboard-card mb-4 no-print"><div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="id" value="@Model.Customer.Id" />
+            <div class="col-md-3"><label class="form-label small">From</label><input type="date" name="dateFrom" value="@Model.DateFrom?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+            <div class="col-md-3"><label class="form-label small">To</label><input type="date" name="dateTo" value="@Model.DateTo?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+            <div class="col-md-4"><label class="form-label small">Search</label><input type="text" name="search" value="@Model.Search" class="form-control" /></div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">Apply</button></div>
+        </form>
+    </div></div>
+
+    <partial name="_LedgerTable" model="s.Entries" />
+    @{ var pagination = new PharmacyManagementSystem.Mvc.Models.PaginationViewModel { Page = s.Entries.Page, TotalPages = s.Entries.TotalPages, TotalCount = s.Entries.TotalCount, Controller = "CustomerFinance", Action = "Statement", RouteValues = routeValues }; }
+    <partial name="_Pagination" model="pagination" />
+</div>
+
+@section Styles { <style media="print">.no-print, nav, .sidebar { display: none !important; }</style> }

@@ -1,0 +1,73 @@
+@model PharmacyManagementSystem.Mvc.Models.AuditLogs.AuditLogListViewModel
+@using PharmacyManagementSystem.Mvc.Models.AuditLogs
+@{
+    ViewData["Title"] = "Audit Logs";
+    var routeValues = Model.Filter.ToRouteValues();
+}
+
+<div class="container-fluid p-3 p-lg-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Audit Logs</h1>
+            <p class="text-muted mb-0">Track user activity and system changes.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>@Model.ErrorMessage</div>
+    }
+
+    <div class="card dashboard-card mb-4"><div class="card-body">
+        @{ ViewBag.Users = Model.Users; }
+        <partial name="_AuditLogFilterForm" model="Model.Filter" />
+    </div></div>
+
+    <div class="card dashboard-card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date/Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>Entity ID</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-5">No audit logs match the selected filteRs</td></tr>
+                }
+                else foreach (var log in Model.Result.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap">@log.CreatedAt.ToLocalTime().ToString("g")</td>
+                        <td>@(string.IsNullOrWhiteSpace(log.UserEmail) ? "—" : log.UserEmail)</td>
+                        <td><span class="badge @AuditLogDisplay.ActionBadgeClass(log.Action)">@AuditLogDisplay.FormatAction(log.Action)</span></td>
+                        <td>@log.EntityName</td>
+                        <td class="font-monospace small">@(log.EntityId?.ToString() ?? "—")</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@log.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @{
+        var pagination = new PharmacyManagementSystem.Mvc.Models.PaginationViewModel
+        {
+            Page = Model.Result.Page,
+            TotalPages = Model.Result.TotalPages,
+            TotalCount = Model.Result.TotalCount,
+            Controller = "AuditLogs",
+            Action = "Index",
+            RouteValues = routeValues
+        };
+    }
+    <partial name="_Pagination" model="pagination" />
+</div>
